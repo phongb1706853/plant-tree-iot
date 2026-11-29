@@ -563,6 +563,24 @@
   #sim-device .sim-legend span { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
   #sim-device .sim-legend i { width: 8px; height: 8px; border-radius: 50%; background: var(--k); }
   #sim-device .sim-log { flex: 1 1 0; min-height: 380px; overflow-y: auto; padding: 6px 8px; font-family: var(--mono); font-size: 12px; line-height: 18px; }
+  #sim-device .sim-log-row summary {
+    list-style: none; cursor: pointer; display: grid; grid-template-columns: 62px 100px minmax(0, 1fr); gap: 10px;
+    align-items: center; padding: 6px 8px; border-radius: 7px; color: #cbd5e1;
+  }
+  #sim-device .sim-log-row summary::-webkit-details-marker { display: none; }
+  #sim-device .sim-log-row summary:hover, #sim-device .sim-log-row[open] summary { background: var(--card); }
+  #sim-device .sim-log-row .t { color: #64748b; }
+  #sim-device .sim-log-row .b {
+    justify-self: start; padding: 1px 8px; border-radius: 999px; font-size: 11px; white-space: nowrap;
+    color: var(--k); background: color-mix(in srgb, var(--k) 12%, transparent);
+  }
+  #sim-device .sim-log-row .m { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #dbe4f0; }
+  #sim-device .sim-log-row.k-tick .m { color: #a3b1c4; }
+  #sim-device .sim-log-row.k-warn .m { color: #fdba74; }
+  #sim-device .sim-log-row.k-err .m { color: #fecaca; }
+  #sim-device .sim-log-body { margin: 2px 8px 8px; border-radius: 8px; background: var(--tile); border: 1px solid var(--tile-line); overflow: hidden; }
+  #sim-device .sim-log-body .topic { display: block; padding: 6px 12px; border-bottom: 1px solid var(--tile-line); font-size: 11px; color: var(--subtle); overflow-wrap: anywhere; }
+  #sim-device .sim-log-body pre { margin: 0; padding: 10px 12px; color: #cbd5e1; font-size: 11.5px; line-height: 17px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
   /* Cảm biến */
   #sim-device .sim-sensors { display: flex; flex-direction: column; gap: 14px; flex: 3 1 560px; }
@@ -4661,22 +4679,33 @@ node --test "tests-js/*.test.mjs"</pre></div>
       }
       renderLog();
     }
+    // Mỗi dòng: giờ · nhãn loại (màu theo kind) · tóm tắt; mở ra thấy topic đầy đủ + JSON đẹp. Mọi chữ qua textContent.
     function renderLog() {
+      const span = (cls, text) => {
+        const x = document.createElement('span');
+        x.className = cls;
+        x.textContent = text;
+        return x;
+      };
       $('sim-log').replaceChildren(...logEntries.map(e => {
         const d = document.createElement('details');
-        d.className = e.kind;
+        d.className = 'sim-log-row k-' + e.kind;
         d.open = e.open; // giữ dòng đang mở khi log vẽ lại (mỗi tick / mỗi lệnh)
         d.addEventListener('toggle', () => { e.open = d.open; });
         const s = document.createElement('summary');
-        const arrow = { tick: '↑', scn: '↑', up: '↑', cfg: '↑', down: '↓', warn: '⚠', err: '✗' }[e.kind];
-        const short = e.topic.replace(/^xmini-sim\/[^/]+\//, '');
-        const label = e.label ? e.label + ' ' : '';
-        s.textContent = `${arrow} ${e.at.toLocaleTimeString()} ${label}${short}${e.count > 1 ? ' ×' + e.count : ''}  ${e.payload}`;
-        const p = document.createElement('pre');
-        let body = e.payload;
-        try { body = JSON.stringify(JSON.parse(e.payload), null, 2); } catch {}
-        p.textContent = `${e.topic}\n${body}`;
-        d.append(s, p);
+        s.append(
+          span('t', e.at.toLocaleTimeString('vi-VN')),
+          span('b', SimView.logBadge(e.kind)),
+          span('m', SimView.logSummary(e) + (e.count > 1 ? ' ×' + e.count : '')),
+        );
+        let pretty = e.payload;
+        try { pretty = JSON.stringify(JSON.parse(e.payload), null, 2); } catch {}
+        const pre = document.createElement('pre');
+        pre.textContent = pretty;
+        const body = document.createElement('div');
+        body.className = 'sim-log-body';
+        body.append(span('topic', e.topic), pre);
+        d.append(s, body);
         return d;
       }));
     }
@@ -4715,7 +4744,7 @@ node --test "tests-js/*.test.mjs"</pre></div>
         return;
       }
       const logKind = kind === 'config' ? 'cfg' : src === 'tick' ? 'tick' : src === 'scn' ? 'scn' : 'up';
-      const logLabel = logKind === 'tick' ? '⏱' : logKind === 'scn' ? String(label || '') : ''; // label = data-label của nút kịch bản
+      const logLabel = logKind === 'scn' ? String(label || '') : ''; // label = data-label của nút kịch bản; badge đã nói loại
       client.publish(topic, payload, { qos: 0, retain: false }, err => err
         ? addLog('err', topic, `${err.message} · ${payload}`)
         : addLog(logKind, topic, payload, logLabel));
@@ -4764,7 +4793,7 @@ node --test "tests-js/*.test.mjs"</pre></div>
       try { cmd = JSON.parse(text); } catch { addLog('err', topic, 'JSON lỗi — bỏ qua lệnh'); return; }
       const r = Sim.applyControl(st, cmd, Date.now());
       if (r.ignored.length)
-        addLog('warn', topic, `bỏ qua ${r.ignored.map(k => k + ':true').join(', ')} — pin cạn (batt_cut) đã cắt tải. Bấm 🔋 Sạc đầy`);
+        addLog('warn', topic, `bỏ qua ${r.ignored.map(k => k + ':true').join(', ')} — pin cạn (batt_cut) đã cắt tải. Bấm Sạc đầy`);
       if (r.publishConfig) publish('config');
       if (r.changed) publish('sensor', 'cmd'); // KHÁC firmware: gửi ngay để demo phản hồi tức thì
       render();
