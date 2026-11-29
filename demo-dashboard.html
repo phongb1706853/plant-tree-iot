@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Plant Tree IoT — Demo Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -365,87 +368,302 @@
   .status-pill.wait { background: rgba(59,130,246,0.2); color: #93c5fd; }
   .status-line .ms { color: #94a3b8; font-family: monospace; }
 
-  /* ===== Thiết bị ảo ===== */
-  .sim-guide { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 10px 16px; margin: 12px 0; }
-  .sim-guide summary { cursor: pointer; font-weight: 600; color: #5eead4; }
-  .sim-guide[open] summary { margin-bottom: 6px; }
-  .sim-mqtt-cfg { margin: 8px 0 4px; color: #94a3b8; font-size: 13px; }
-  .sim-mqtt-cfg summary { cursor: pointer; }
-  main:has(#sim-device.active) { max-width: none; } /* tab thiết bị ảo dùng hết bề ngang (3 cột: cảnh · log · thông báo) */
-  .sim-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(260px, 0.8fr); gap: 14px; margin-top: 14px; }
-  @media (max-width: 1500px) {
-    .sim-layout { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
-    .sim-notify-panel { grid-column: 1 / -1; }
+  /* ===== Thiết bị ảo — giao diện theo mockup phương án A (docs/superpowers/specs/2026-11-29-virtual-device-ui-mockup) ===== */
+  /* Tab thiết bị ảo dùng hết bề ngang (cảnh cây + log cạnh nhau). min-width:0 để dòng log dài không đẩy main rộng quá màn hình. */
+  main:has(#sim-device.active) { max-width: none; min-width: 0; }
+  #sim-device {
+    --card: #111b2d; --line: #1f2c44; --tile: #0d1626; --tile-line: #1c2940; --term: #070d18;
+    --ink: #e5edf7; --ink-strong: #f1f5f9; --muted: #94a3b8; --subtle: #8b9ab0;
+    --accent: #34d399; --btn-line: #263552;
+    --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+    font-family: 'Be Vietnam Pro', Inter, system-ui, sans-serif;
+    color: var(--ink);
+    line-height: 1.5;
   }
-  @media (max-width: 900px) { .sim-layout { grid-template-columns: 1fr; } }
-  .sim-notify-panel { display: flex; flex-direction: column; gap: 8px; }
-  .sim-notify-head { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #e2e8f0; }
-  .sim-notify-head .sim-btn { margin-left: auto; }
-  .sim-notify-state { font-size: 12px; color: #94a3b8; }
-  .sim-notify-fwd { font-size: 12px; color: #cbd5e1; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-  .sim-notify-fwd small { color: #94a3b8; }
-  .sim-notify-list { display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow-y: auto; }
-  .sim-notify-empty { font-size: 12px; color: #64748b; }
-  .sim-notify-card { background: #0f172a; border: 1px solid #334155; border-left: 4px solid #3b82f6; border-radius: 6px; padding: 6px 8px; font-size: 13px; color: #e2e8f0; }
-  .sim-notify-card.warning { border-left-color: #f59e0b; }
-  .sim-notify-card.critical { border-left-color: #ef4444; }
-  .sim-notify-card summary { cursor: pointer; list-style: none; }
-  .sim-notify-card .row { display: flex; gap: 6px; align-items: baseline; }
-  .sim-notify-card summary::-webkit-details-marker { display: none; }
-  .sim-notify-card .t { font-weight: 600; }
-  .sim-notify-card .when { margin-left: auto; font-size: 11px; color: #94a3b8; white-space: nowrap; }
-  .sim-notify-card .detail { font-size: 12px; color: #cbd5e1; margin-left: 22px; }
-  .sim-notify-card pre { white-space: pre-wrap; word-break: break-all; font-size: 11px; color: #94a3b8; margin: 4px 0 0; }
-  .sim-notify-card.fresh { animation: simFresh 1.2s ease-out; }
-  @keyframes simFresh { from { background: #1e3a5f; } to { background: #0f172a; } }
-  @media (prefers-reduced-motion: reduce) { .sim-notify-card.fresh { animation: none; } }
-  .sim-panel { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 12px; min-width: 0; }
-  .sim-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .sim-chip { background: #0f172a; border: 1px solid #334155; border-radius: 999px; padding: 2px 10px; font-size: 12px; color: #cbd5e1; white-space: nowrap; }
-  .sim-chip.on { border-color: #fbbf24; color: #fde68a; }
-  .sim-chip.pump { border-color: #3b82f6; color: #93c5fd; }
-  .sim-chip.warn { border-color: #ef4444; color: #fca5a5; }
-  .sim-log-panel { background: #020617; }
-  .sim-log-head { font-size: 12px; color: #94a3b8; margin-bottom: 6px; display: flex; flex-wrap: wrap; gap: 4px 8px; }
-  .sim-log-legend { margin-left: auto; }
-  .sim-log { font-family: "Menlo", "Consolas", monospace; font-size: 11.5px; line-height: 1.45; max-height: 420px; overflow-y: auto; }
-  .sim-log details { border-bottom: 1px solid #0f172a; padding: 2px 0; }
-  .sim-log summary { cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; list-style: none; }
-  .sim-log summary::-webkit-details-marker { display: none; }
-  .sim-log pre { white-space: pre-wrap; word-break: break-all; color: #cbd5e1; margin: 4px 0 4px 14px; }
-  .sim-log .up summary { color: #4ade80; }
-  .sim-log .down summary { color: #93c5fd; }
-  .sim-log .cfg summary { color: #fcd34d; }
-  .sim-log .err summary { color: #fca5a5; }
-  .sim-log .tick summary { color: #5f8f6f; }   /* telemetry tự gửi 10s: xanh mờ */
-  .sim-log .scn summary { color: #c084fc; }    /* telemetry do kịch bản môi trường: tím */
-  .sim-log .warn summary { color: #fb923c; }   /* lệnh bật bị pin cạn chặn: cam */
-  .sim-log-legend .lg { white-space: nowrap; }
-  .sim-log-legend .lg.tick { color: #5f8f6f; }
-  .sim-log-legend .lg.scn { color: #c084fc; }
-  .sim-log-legend .lg.up { color: #4ade80; }
-  .sim-log-legend .lg.down { color: #93c5fd; }
-  .sim-log-legend .lg.cfg { color: #fcd34d; }
-  .sim-log-legend .lg.warn { color: #fb923c; }
-  .sim-log-legend .lg.err { color: #fca5a5; }
-  .sim-cut-banner { display: none; background: #7f1d1d; color: #fecaca; font-size: 12px; font-weight: 600; padding: 6px 10px; }
-  .sim-thr { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 10px 0; }
-  .sim-thr-group { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #cbd5e1; }
-  .sim-thr-group b { color: #5eead4; font-size: 12px; }
-  .sim-thr input { width: 74px; background: #020617; border: 1px solid #334155; border-radius: 4px; color: #e2e8f0; padding: 3px 6px; font-family: monospace; }
-  .sim-thr input.dirty { border-color: #fbbf24; }
-  .sim-scene { background: #0f172a; border-radius: 8px; overflow: hidden; }
-  .sim-scene svg { display: block; width: 100%; height: auto; }
-  .sim-btnrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
-  .sim-btn { background: #0f172a; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 6px 10px; font-size: 13px; cursor: pointer; }
-  .sim-btn:hover { border-color: #10b981; }
-  .sim-app-status { font-family: monospace; font-size: 12px; margin-left: 6px; }
-  @keyframes simDrop { from { transform: translateY(-4px); opacity: 1; } to { transform: translateY(10px); opacity: 0.15; } }
-  .sv-drop { animation: simDrop 0.8s linear infinite; }
-  .sv-drop:nth-child(2) { animation-delay: 0.2s; }
-  .sv-drop:nth-child(3) { animation-delay: 0.4s; }
-  .sv-drop:nth-child(4) { animation-delay: 0.6s; }
-  @media (prefers-reduced-motion: reduce) { .sv-drop { animation: none; } }
+  #sim-device.active { display: flex; flex-direction: column; gap: 20px; }
+  #sim-device [hidden] { display: none !important; }
+  #sim-device h2, #sim-device h3, #sim-device h4 { margin: 0; padding: 0; border: 0; color: var(--ink-strong); }
+  #sim-device h3 { font-size: 15px; font-weight: 600; }
+  #sim-device p { margin: 0; color: inherit; }
+  #sim-device ol, #sim-device ul { margin: 0; padding: 0; list-style: none; }
+  #sim-device li { margin: 0; }
+  #sim-device button { font-family: inherit; }
+  #sim-device .sim-mono { font-family: var(--mono); }
+  #sim-device .sim-subtle { color: var(--subtle); }
+  #sim-device .sim-code { font-family: var(--mono); font-size: 12.5px; padding: 1px 6px; border-radius: 5px; background: #16223a; color: #a7f3d0; }
+  #sim-device .sim-ico { width: 16px; height: 16px; flex: none; }
+
+  /* Khối & nút */
+  #sim-device .sim-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; min-width: 0; }
+  #sim-device .sim-tile { background: var(--tile); border: 1px solid var(--tile-line); border-radius: 12px; padding: 14px; min-width: 0; }
+  #sim-device .sim-btn {
+    display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 10px;
+    border: 1px solid #2a3a57; background: #16223a; color: var(--ink); font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  #sim-device .sim-btn:hover:not(:disabled) { border-color: var(--accent); }
+  #sim-device .sim-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  #sim-device .sim-btn-primary { background: #10b981; border-color: #10b981; color: #04241a; }
+  #sim-device .sim-toggle {
+    display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 10px;
+    border: 1px solid var(--btn-line); background: var(--card); color: var(--ink); font-size: 14px; font-weight: 500; cursor: pointer;
+  }
+  #sim-device .sim-toggle[aria-expanded="true"] { background: rgba(52,211,153,0.12); border-color: rgba(52,211,153,0.45); }
+  #sim-device .sim-chip-btn {
+    display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px; border-radius: 8px;
+    border: 1px solid var(--btn-line); background: var(--card); color: #dbe4f0; font-size: 13px; font-weight: 500; cursor: pointer;
+  }
+  #sim-device .sim-chip-btn:hover { border-color: var(--accent); }
+  #sim-device .sim-chip-primary { background: #10b981; border-color: #10b981; color: #04241a; font-weight: 600; padding: 0 14px; }
+  #sim-device .sim-reset { height: 46px; border-radius: 12px; border-style: dashed; border-color: #2a3a57; background: transparent; color: #a8b5c7; padding: 0 14px; }
+  #sim-device .sim-pill {
+    display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    border: 1px solid currentColor; color: var(--muted); background: transparent; white-space: nowrap;
+  }
+  #sim-device .sim-input {
+    height: 40px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid var(--btn-line);
+    background: #0a111e; color: var(--ink-strong); font: inherit; font-size: 13.5px;
+  }
+  #sim-device .sim-input:focus { outline: none; border-color: var(--accent); }
+  #sim-device .sim-input:disabled { opacity: 0.6; }
+  #sim-device .sim-field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: var(--muted); }
+  #sim-device .sim-sub-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  #sim-device .sim-sub-head > span { font-size: 12.5px; color: var(--subtle); }
+  #sim-device .sim-app-status { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+  /* Đầu tab + dải "Trước khi chạy" */
+  #sim-device .sim-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
+  #sim-device .sim-head-text { flex: 999 1 520px; min-width: 0; }
+  #sim-device .sim-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+  #sim-device .sim-title { margin: 6px 0 8px; font-size: 30px; line-height: 38px; font-weight: 700; color: #f8fafc; }
+  #sim-device .sim-lead { max-width: 780px; font-size: 14px; line-height: 22px; color: #a3b1c4; }
+  #sim-device .sim-head-actions { flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+  #sim-device .sim-prereq {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; padding: 12px 16px; border-radius: 12px;
+    background: #0f1a2c; border: 1px solid var(--tile-line); font-size: 13px; line-height: 20px; color: #b6c2d3;
+  }
+  #sim-device .sim-prereq > span { display: inline-flex; align-items: center; gap: 7px; }
+  #sim-device .sim-prereq > b { color: var(--ink); }
+
+  /* Hướng dẫn */
+  #sim-device .sim-guide { display: flex; flex-direction: column; gap: 16px; padding: 20px; }
+  #sim-device .sim-guide-head { display: flex; align-items: center; gap: 10px; }
+  #sim-device .sim-guide-head h3 { font-size: 17px; }
+  #sim-device .sim-icon-btn {
+    margin-left: auto; width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--btn-line); background: #0f1828;
+    color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  #sim-device .sim-guide-cols { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+  #sim-device .sim-guide-col { flex: 1 1 320px; display: flex; flex-direction: column; gap: 12px; }
+  #sim-device .sim-guide-col h4 { font-size: 14px; font-weight: 600; display: flex; align-items: baseline; gap: 8px; }
+  #sim-device .sim-guide-col h4 span { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--subtle); }
+  #sim-device .sim-steps { display: flex; flex-direction: column; gap: 12px; }
+  #sim-device .sim-steps li { display: flex; gap: 12px; }
+  #sim-device .sim-step-n {
+    width: 26px; height: 26px; flex: none; border-radius: 50%; background: rgba(52,211,153,0.14); color: #6ee7b7;
+    font-size: 12.5px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
+  #sim-device .sim-step-t { font-size: 13.5px; font-weight: 600; line-height: 20px; color: var(--ink-strong); }
+  #sim-device .sim-step-d { font-size: 12.5px; line-height: 19px; color: #a8b5c7; }
+  #sim-device .sim-guide .code-block { margin: 0; padding: 12px 70px 12px 12px; font-size: 12px; }
+  #sim-device .sim-notes { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; line-height: 19px; color: #a8b5c7; }
+  #sim-device .sim-notes li::before { content: '·'; margin-right: 8px; color: var(--accent); }
+  #sim-device .sim-checks { max-height: 460px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 4px; }
+  #sim-device .sim-check { display: flex; gap: 10px; align-items: flex-start; padding: 8px; border-radius: 8px; cursor: pointer; }
+  #sim-device .sim-check input { width: 16px; height: 16px; margin: 2px 0 0; flex: none; accent-color: #10b981; }
+  #sim-device .sim-check-t { font-size: 13px; font-weight: 600; line-height: 19px; color: var(--ink); }
+  #sim-device .sim-check-e { font-size: 12px; line-height: 18px; color: var(--subtle); }
+  #sim-device .sim-check:has(input:checked) { background: rgba(52,211,153,0.07); }
+  #sim-device .sim-check:has(input:checked) .sim-check-t { color: #6ee7b7; }
+  #sim-device .sim-faq { border-bottom: 1px solid var(--tile-line); }
+  #sim-device .sim-faq summary {
+    list-style: none; cursor: pointer; display: flex; gap: 10px; padding: 9px 2px; font-size: 13px; font-weight: 500; line-height: 19px; color: #dbe4f0;
+  }
+  #sim-device .sim-faq summary::-webkit-details-marker { display: none; }
+  #sim-device .sim-faq summary::after { content: '+'; margin-left: auto; color: #64748b; }
+  #sim-device .sim-faq[open] summary::after { content: '−'; }
+  #sim-device .sim-faq p { padding: 0 2px 10px; font-size: 12.5px; line-height: 19px; color: #a8b5c7; }
+  #sim-device .sim-guide-foot { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
+  #sim-device .sim-warn {
+    flex: 999 1 420px; display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px;
+    background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.3); font-size: 12.5px; line-height: 19px; color: #e7d8b0;
+  }
+  #sim-device .sim-guide-foot .code-block { flex: 1 1 360px; }
+
+  /* Thanh thiết bị + panel MQTT */
+  #sim-device .sim-devbar { padding: 16px 20px; display: flex; flex-direction: column; gap: 16px; }
+  #sim-device .sim-devbar-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; }
+  #sim-device .sim-devbar-btns { display: flex; gap: 8px; }
+  #sim-device .sim-devbar-status { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  #sim-device .sim-tel { display: flex; flex-direction: column; gap: 5px; width: 190px; }
+  #sim-device .sim-tel span { font-size: 11.5px; line-height: 14px; color: var(--subtle); }
+  #sim-device .sim-meter { height: 4px; border-radius: 2px; background: var(--tile-line); overflow: hidden; }
+  #sim-device .sim-meter > div { height: 4px; width: 0; background: var(--accent); }
+  #sim-device .sim-mqtt-panel { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; padding-top: 16px; border-top: 1px solid var(--line); }
+  #sim-device .sim-mqtt-panel .sim-panel-title { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  #sim-device .sim-mqtt-panel .sim-panel-title b { font-size: 14px; color: var(--ink); }
+  #sim-device .sim-mqtt-panel .sim-panel-title span { font-size: 12.5px; color: var(--subtle); }
+  #sim-device .sim-grow { flex: 1 1 340px; }
+  #sim-device .sim-error {
+    padding: 12px 16px; border-radius: 12px; background: rgba(239,68,68,0.1); border: 1px solid rgba(248,113,113,0.45);
+    color: #fecaca; font-size: 13.5px;
+  }
+
+  /* Hàng chính: cảnh + log cạnh nhau (xuống dòng khi tab hẹp hơn ~960px) */
+  #sim-device .sim-main, #sim-device .sim-row2 { display: flex; flex-wrap: wrap; gap: 20px; }
+  #sim-device .sim-main { align-items: stretch; }
+  #sim-device .sim-row2 { align-items: flex-start; }
+  #sim-device .sim-stage-card { flex: 3 1 560px; display: flex; flex-direction: column; gap: 14px; }
+  #sim-device .sim-log-card { flex: 2 1 380px; display: flex; flex-direction: column; padding: 0; overflow: hidden; background: var(--term); }
+  #sim-device .sim-stage { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--tile); }
+  #sim-device #sc-svg { display: block; width: 100%; height: auto; font-family: Inter, system-ui, sans-serif; }
+  #sim-device .sim-banner {
+    position: absolute; left: 12px; right: 12px; top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px;
+    padding: 10px 12px 10px 14px; border-radius: 12px; font-size: 13px; line-height: 19px;
+  }
+  #sim-device .sim-banner > span { flex: 1 1 240px; }
+  #sim-device .sim-banner b { color: #fff; }
+  #sim-device .sim-banner-cut { background: rgba(60,10,10,0.94); border: 1px solid rgba(248,113,113,0.5); color: #fecaca; }
+  #sim-device .sim-banner-link { background: rgba(51,34,4,0.94); border: 1px solid rgba(251,191,36,0.5); color: #fde68a; }
+  #sim-device .sim-banner-btn { height: 34px; padding: 0 14px; border-radius: 9px; border: 0; font-size: 13px; font-weight: 600; cursor: pointer; }
+  #sim-device .sim-banner-cut .sim-banner-btn { background: #fecaca; color: #450a0a; }
+  #sim-device .sim-banner-link .sim-banner-btn { background: #fde68a; color: #3a2503; }
+  #sim-device .sim-idle { position: absolute; inset: 0; background: rgba(7,13,24,0.74); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  #sim-device .sim-idle-card {
+    max-width: 360px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px;
+    border-radius: 16px; background: var(--card); border: 1px solid var(--btn-line);
+  }
+  #sim-device .sim-idle-card b { font-size: 17px; color: var(--ink-strong); }
+  #sim-device .sim-idle-card span { font-size: 13px; line-height: 20px; color: #a8b5c7; }
+  #sim-device .sim-groups { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  #sim-device .sim-group {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 5px 5px 12px; border-radius: 12px;
+    background: var(--tile); border: 1px solid var(--tile-line);
+  }
+  #sim-device .sim-group-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--subtle); margin-right: 4px; }
+  #sim-device .sim-app { display: flex; flex-direction: column; gap: 10px; }
+  #sim-device .sim-seg { margin-left: auto; display: inline-flex; padding: 3px; background: #0a111e; border: 1px solid var(--tile-line); border-radius: 10px; }
+  #sim-device .sim-seg button {
+    height: 30px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: var(--muted);
+    font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  #sim-device .sim-seg button[data-app="auto-on"][aria-pressed="true"] { background: #10b981; color: #04241a; }
+  #sim-device .sim-seg button[data-app="auto-off"][aria-pressed="true"] { background: #fbbf24; color: #2a1a02; }
+  #sim-device .sim-state { display: inline-flex; align-items: center; gap: 5px; min-width: 74px; margin-right: 2px; font-size: 12px; color: var(--subtle); }
+  #sim-device .sim-dot { width: 7px; height: 7px; border-radius: 50%; background: #475569; }
+  #sim-device .sim-app .sim-app-status { flex: 1 1 200px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; }
+
+  /* Nhật ký MQTT — màu theo loại dòng (biến --k dùng chung cho chú giải và dòng log) */
+  #sim-device .k-tick { --k: #7fb894; } #sim-device .k-scn { --k: #c4a5fd; } #sim-device .k-up { --k: #4ade80; }
+  #sim-device .k-down { --k: #93c5fd; } #sim-device .k-cfg { --k: #fcd34d; } #sim-device .k-warn { --k: #fb923c; }
+  #sim-device .k-err { --k: #fca5a5; }
+  #sim-device .sim-log-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 14px 16px; border-bottom: 1px solid #16213a; }
+  #sim-device .sim-log-head .sim-code { background: var(--card); }
+  #sim-device .sim-log-hint { margin-left: auto; font-size: 12px; color: var(--subtle); }
+  #sim-device .sim-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 10px 16px; border-bottom: 1px solid #16213a; }
+  #sim-device .sim-legend span { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
+  #sim-device .sim-legend i { width: 8px; height: 8px; border-radius: 50%; background: var(--k); }
+  #sim-device .sim-log { flex: 1 1 0; min-height: 380px; overflow-y: auto; padding: 6px 8px; font-family: var(--mono); font-size: 12px; line-height: 18px; }
+
+  /* Cảm biến */
+  #sim-device .sim-sensors { display: flex; flex-direction: column; gap: 14px; flex: 3 1 560px; }
+  #sim-device .sim-tiles { display: flex; flex-wrap: wrap; gap: 12px; }
+  #sim-device .sim-tiles .sim-tile { flex: 1 1 150px; display: flex; flex-direction: column; gap: 6px; padding: 13px 14px; }
+  #sim-device .sim-tiles .sim-tile-soil { flex: 2 1 320px; gap: 8px; }
+  #sim-device .sim-tile-label { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 500; color: var(--muted); }
+  #sim-device .sim-tag { margin-left: auto; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(52,211,153,0.12); color: #6ee7b7; }
+  #sim-device .sim-tag[data-tone="warn"] { background: rgba(251,191,36,0.14); color: #fde68a; }
+  #sim-device .sim-tag[data-tone="info"] { background: rgba(56,189,248,0.14); color: #7dd3fc; }
+  #sim-device .sim-tag[data-tone="wet"] { background: rgba(96,165,250,0.14); color: #bfdbfe; }
+  #sim-device .sim-val { font-size: 24px; font-weight: 700; line-height: 30px; color: var(--ink-strong); }
+  #sim-device .sim-tile-soil .sim-val { font-size: 32px; line-height: 38px; }
+  #sim-device .sim-val[data-tone="warn"] { color: #fbbf24; }
+  #sim-device .sim-val[data-tone="bad"] { color: #f87171; }
+  #sim-device .sim-val small { font-size: 14px; font-weight: 500; color: var(--muted); }
+  #sim-device .sim-cap { font-size: 11.5px; line-height: 16px; color: var(--subtle); }
+  #sim-device .sim-cap-row { display: flex; justify-content: space-between; gap: 8px; }
+  #sim-device .sim-band { position: relative; height: 16px; }
+  #sim-device .sim-band-track { position: absolute; left: 0; right: 0; top: 6px; height: 4px; display: flex; gap: 2px; }
+  #sim-device .sim-band-track > div { border-radius: 2px; }
+  #sim-device #sim-band-dry { background: rgba(245,158,11,0.6); }
+  #sim-device #sim-band-ok { background: rgba(52,211,153,0.75); }
+  #sim-device .sim-band-wet { flex: 1; background: rgba(96,165,250,0.6); }
+  #sim-device #sim-soil-marker {
+    position: absolute; top: 0; left: 45%; width: 16px; height: 16px; margin-left: -8px; box-sizing: border-box;
+    border-radius: 50%; background: var(--ink-strong); border: 3px solid var(--tile);
+  }
+  #sim-device #sim-batt-bar { width: 0; background: #4ade80; }
+  #sim-device #sim-batt-bar[data-tone="warn"] { background: #fbbf24; }
+  #sim-device #sim-batt-bar[data-tone="bad"] { background: #f87171; }
+
+  /* Thông báo */
+  #sim-device .sim-notify { flex: 2 1 380px; display: flex; flex-direction: column; gap: 12px; }
+  #sim-device .sim-notify-head { display: flex; align-items: center; gap: 10px; }
+  #sim-device .sim-notify-state { font-size: 12px; color: var(--muted); }
+  #sim-device .sim-fwd {
+    display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--tile);
+    border: 1px solid var(--tile-line); font-size: 13px; line-height: 19px; color: #cbd5e1; cursor: pointer;
+  }
+  #sim-device .sim-fwd input { width: 16px; height: 16px; margin: 2px 0 0; flex: none; accent-color: #10b981; }
+  #sim-device .sim-notify-list { max-height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+
+  /* Ngưỡng tự động */
+  #sim-device .sim-auto { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+  #sim-device .sim-auto .sim-sub-head > div { min-width: 0; }
+  #sim-device .sim-auto .sim-sub-head .sim-pill { margin-left: auto; }
+  #sim-device .sim-thr { display: flex; flex-wrap: wrap; gap: 16px; }
+  #sim-device .sim-thr-group { flex: 1 1 300px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  #sim-device .sim-thr-title { display: flex; align-items: center; gap: 10px; }
+  #sim-device .sim-thr-title b { display: block; font-size: 14px; color: var(--ink-strong); }
+  #sim-device .sim-thr-title small { display: block; font-size: 12px; color: var(--subtle); }
+  #sim-device .sim-thr-ico { width: 34px; height: 34px; flex: none; border-radius: 9px; display: flex; align-items: center; justify-content: center; }
+  #sim-device .sim-thr-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 18px; color: #cbd5e1; }
+  #sim-device .sim-num {
+    display: inline-flex; align-items: center; flex: none; height: 36px; box-sizing: border-box; border-radius: 9px;
+    border: 1px solid var(--btn-line); background: #0a111e; overflow: hidden;
+  }
+  #sim-device .sim-num:focus-within { border-color: var(--accent); }
+  #sim-device .sim-num:has(input.dirty) { border-color: #f59e0b; }
+  #sim-device .sim-num input {
+    width: 72px; height: 34px; box-sizing: border-box; border: 0; background: transparent; color: var(--ink-strong);
+    font-family: var(--mono); font-size: 13px; text-align: right; padding: 0 8px;
+  }
+  #sim-device .sim-num input:focus { outline: none; }
+  #sim-device .sim-num span {
+    min-width: 40px; height: 34px; box-sizing: border-box; padding: 0 10px; display: flex; align-items: center; justify-content: center;
+    font-size: 12px; color: var(--subtle); border-left: 1px solid var(--tile-line);
+  }
+  #sim-device .sim-thr-note { margin-top: auto; font-size: 12px; line-height: 18px; color: var(--subtle); }
+  #sim-device .sim-thr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+  /* Gợi ý MCP */
+  #sim-device .sim-hint {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 16px; border-radius: 12px;
+    background: #0f1a2c; border: 1px solid var(--tile-line); font-size: 13px; line-height: 20px; color: #b6c2d3;
+  }
+  #sim-device .sim-hint > span { flex: 1 1 320px; }
+  #sim-device .sim-hint b { color: var(--ink); }
+  #sim-device .sim-hint .code-block { margin: 0; padding: 10px 76px 10px 12px; flex: 1 1 460px; font-size: 12px; }
+
+  /* Chuyển động của cảnh — tắt hết khi người dùng chọn giảm chuyển động */
+  #sim-device .sc-sway { transform-box: view-box; transform-origin: 320px 288px; animation: sc-sway 6s ease-in-out infinite; }
+  #sim-device .sc-drift { animation: sc-drift 24s ease-in-out infinite; }
+  #sim-device .sc-flow { stroke-dasharray: 8 12; animation: sc-flow 0.8s linear infinite; }
+  #sim-device .sc-drop { animation: sc-drop 0.9s linear infinite; }
+  #sim-device .sc-drop:nth-child(2) { animation-delay: 0.3s; }
+  #sim-device .sc-drop:nth-child(3) { animation-delay: 0.6s; }
+  #sim-device .sc-blink { animation: sc-blink 1.6s ease-in-out infinite; }
+  #sim-device .sc-twinkle { animation: sc-twinkle 3.2s ease-in-out infinite; }
+  #sim-device .sc-twinkle:nth-of-type(2n) { animation-duration: 2.6s; }
+  @keyframes sc-sway { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
+  @keyframes sc-drift { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(16px); } }
+  @keyframes sc-flow { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
+  @keyframes sc-drop { from { transform: translateY(0); opacity: 1; } to { transform: translateY(14px); opacity: 0.1; } }
+  @keyframes sc-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+  @keyframes sc-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+  @media (prefers-reduced-motion: reduce) {
+    #sim-device .sc-sway, #sim-device .sc-drift, #sim-device .sc-flow, #sim-device .sc-drop,
+    #sim-device .sc-blink, #sim-device .sc-twinkle { animation: none; }
+  }
 </style>
 </head>
 <body>
@@ -2874,222 +3092,545 @@ Liên hệ vấn đề kỹ thuật:
 </section>
 
 <section id="sim-device">
-  <h2>📟 Thiết bị ảo (ESP32 giả lập qua MQTT)</h2>
-  <p>Trang này <strong>chính là một thiết bị</strong>: nối HiveMQ qua WebSocket, publish telemetry lên <code>xmini-sim/{id}/sensor_data</code> mỗi 10s và nhận lệnh trên <code>xmini-sim/{id}/control</code>. ESP32 thật (nghe <code>xmini/control</code>) không bao giờ nhận lệnh của thiết bị ảo.</p>
-  <div class="alert info">
-    Cần: đăng nhập ở tab <b>Kết nối</b> (host + token của server), credential HiveMQ <b>riêng cho giả lập</b> (vd <code>planttree-sim</code>) và internet. Khi demo hãy <b>giữ tab này hiển thị</b> — tab ẩn lâu bị trình duyệt giãn nhịp gửi.
+  <!-- Không dùng <section> bên trong tab: CSS toàn trang ẩn mọi section không có class active. -->
+  <div class="sim-head">
+    <div class="sim-head-text">
+      <div class="sim-eyebrow">Demo Dashboard · Giả lập</div>
+      <h2 class="sim-title">Thiết bị ảo</h2>
+      <p class="sim-lead">Trang này chính là một ESP32 giả lập: nối HiveMQ qua WebSocket, gửi telemetry lên <code class="sim-code">xmini-sim/{id}/sensor_data</code> mỗi 10 giây và nhận lệnh trên <code class="sim-code">xmini-sim/{id}/control</code>. ESP32 thật nghe <code class="sim-code">xmini/control</code> nên không bao giờ nhận lệnh của thiết bị ảo.</p>
+    </div>
+    <div class="sim-head-actions">
+      <button type="button" class="sim-toggle" id="sim-guide-btn" aria-expanded="false" aria-controls="sim-guide">
+        <svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg>
+        Hướng dẫn
+      </button>
+      <button type="button" class="sim-toggle" id="sim-mqtt-btn" aria-expanded="false" aria-controls="sim-mqtt-panel">
+        <svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>
+        Cài đặt MQTT
+      </button>
+    </div>
   </div>
 
-  <details class="sim-guide">
-    <summary>📋 Hướng dẫn: chạy server &amp; test demo thiết bị ảo (bấm để mở)</summary>
-
-    <h4>1. Chạy server (.NET) trên máy demo</h4>
-    <div class="code-block">
-      <button class="copy-btn">Copy</button>
-      <pre>cd plant-tree-iot
-dotnet run --project PlantTreeIoTServer --launch-profile http</pre>
-    </div>
-    <ul>
-      <li>Chờ log <code>Now listening on: http://[::]:8000</code> và <code>Subscribed to xmini/sensor_data, xmini/config, xmini-sim/+/sensor_data, xmini-sim/+/config</code>.</li>
-      <li>Kiểm tra nhanh: <code>curl -i http://localhost:8000/api/devices</code> → <b>401</b> là server đã chạy.</li>
-      <li>Cần MongoDB ở <code>localhost:27017</code>. Chưa có thì chạy: <code>docker run -d --name planttree-mongo -p 27017:27017 mongo:7.0</code></li>
-      <li>Sau khi pull / sửa code server: <b>Ctrl+C</b> rồi chạy lại lệnh trên. Chỉ sửa trang này thì <b>Ctrl+F5</b> là đủ.</li>
-      <li>(Tuỳ chọn) gửi Notify thật: đặt biến môi trường trước khi chạy — PowerShell <code>$env:NOTIFY_URL="http://…"; $env:NOTIFY_API_KEY="…"</code>, Mac <code>export NOTIFY_URL=… NOTIFY_API_KEY=…</code></li>
-      <li>Dùng server trên Mac thay vì local: cần image mới (merge vào <code>main</code> → CI build), rồi trên Mac <code>docker compose -f docker-compose.deploy.yml pull</code> và <code>up -d</code>; Host ở tab Kết nối là URL của Mac.</li>
-    </ul>
-    <div class="alert">⚠ Server local nối HiveMQ thật và nghe cả <code>xmini/…</code>: nếu ESP32 thật đang cắm điện, server local có thể tự tưới cho nó. Rút điện ESP32 nếu không muốn.</div>
-
-    <h4>2. Chuẩn bị trên trang (mỗi lần mở)</h4>
-    <p><b>Cách nhanh — Profile:</b> 1 lần, copy <code>demo-profiles.example.js</code> thành <code>demo-profiles.local.js</code> (cạnh file dashboard, không commit) và điền mật khẩu. Sau đó mỗi lần demo: tab <b>Kết nối</b> → chọn <b>Profile</b> (“Test local” / “Demo thật”) → <b>Đăng nhập</b> → tab này bấm <b>▶ Start</b>. Trang nhớ profile lần trước. Không dùng profile thì làm tay như dưới:</p>
-    <ol>
-      <li>Tab <b>Kết nối</b>: Host <code>localhost</code>, Port <code>8000</code> → <b>Đăng ký</b> (lần đầu trên DB này) → <b>Đăng nhập</b> (thấy “✓ đã đăng nhập”).</li>
-      <li>Quay lại tab này → <b>⚙️ MQTT</b>: User <code>planttree-sim</code> (phân biệt hoa thường) + Password — nhập 1 lần, trình duyệt nhớ.</li>
-      <li>Bấm <b>▶ Start</b> → badge <b>● online (MQTT)</b>, log có <code>↑ config</code> rồi <code>⏱ sensor_data</code> mỗi 10s.</li>
-      <li>Khung <b>🔔 Thông báo</b> → <b>Bật</b> (thấy “● đang nghe SIM_Zone1”).</li>
-      <li>(Tuỳ chọn) MQTTx subscribe <code>xmini-sim/#</code> và <code>xmini/#</code> để người xem thấy message thật.</li>
-    </ol>
-    <p>Làm 1 lần trên HiveMQ Cloud (Access Management): credential <code>planttree-sim</code> có quyền <code>xmini-sim/#</code>; credential của server có quyền cả <code>xmini/#</code> và <code>xmini-sim/#</code>.</p>
-
-    <h4>3. Checklist test</h4>
-    <table>
-      <tr><th>#</th><th>Thao tác</th><th>Kết quả mong đợi</th></tr>
-      <tr><td>1</td><td>Mode AUTO → 🏜 Đất khô</td><td>↓ <code>{"pump":true,"mode":"auto"}</code>; giọt nước, đất +8%/10s; bơm tự tắt sau 20s; nghỉ 300s mới tự tưới lại.</td></tr>
-      <tr><td>2</td><td>Điều khiển như App: 🚿 Tưới · ⏹ Tắt bơm · 💡 Bật đèn · 🌑 Tắt đèn</td><td><code>✓ 200</code>, log ↓ lệnh rồi ↑ telemetry; mode giữ nguyên.</td></tr>
-      <tr><td>3</td><td>✋ Tắt auto → 🤖 Bật auto</td><td>Mode MANUAL ↔ AUTO. Bật auto lúc trời tối → server gửi ↓ <code>{"light":true,…}</code> ở telemetry kế tiếp → đèn bật.</td></tr>
-      <tr><td>4</td><td>🌙 Ban đêm / ☀️ Ban ngày (AUTO)</td><td>Server gửi ↓ <code>{"light":true,"light_pwm":180,"mode":"auto"}</code> → đèn bật / ↓ <code>{"light":false,…}</code> → tắt (thiết bị không tự bật). Tắt đèn tay ban đêm → giữ tắt tới lần vượt ngưỡng sau.</td></tr>
-      <tr><td>5</td><td>Ngưỡng “bật khi đất &lt;” = 40 → 💾 Lưu ngưỡng</td><td>↓ <code>{"config":{"soil_on_pct":40}}</code> → ↑ config echo; server tự tưới theo ngưỡng mới. Giá trị quá giới hạn bị kẹp (PWM 999 → 255).</td></tr>
-      <tr><td>6</td><td>🪫 Pin yếu</td><td>Pin màu cam 15%; 🔔 “Pin yếu · Pin 15%”; bơm/đèn vẫn chạy.</td></tr>
-      <tr><td>7</td><td>🔌 Pin cạn → 💡 Bật đèn → 🔋 Sạc đầy</td><td>Băng đỏ PIN CẠN, tải bị cắt, log ⚠ “bỏ qua light:true”; 🔔 “Pin cạn — đã ngắt tải”. Sạc đầy → dùng lại bình thường.</td></tr>
-      <tr><td>8</td><td>🚱 Hết nước → 🏜 Đất khô → 💧 Đổ nước</td><td>Bồn “HẾT NƯỚC”, 🔔 “Bồn hết nước”; server KHÔNG bơm khi bồn cạn (đang bơm thì tắt). Đổ nước xong, đất còn khô → server tưới ngay (↓ <code>{"pump":true,…}</code>).</td></tr>
-      <tr><td>9</td><td>📴 Mất kết nối (hoặc ■ Stop) → chờ ~4 phút → 📶 Kết nối lại</td><td>Ngừng gửi; sau ~240s 🔔 “Thiết bị mất kết nối”; kết nối lại → gửi lại config + telemetry.</td></tr>
-      <tr><td>10</td><td>(Tuỳ chọn) tick 📤 Gửi cả sang Notify thật</td><td>“✓ đang gửi cả sang Notify thật”, hoặc ⚠ nếu server chưa có <code>NOTIFY_URL</code>/<code>NOTIFY_API_KEY</code>.</td></tr>
-      <tr><td>11</td><td>Suốt quá trình (xem trên MQTTx)</td><td>Không có message nào trên <code>xmini/control</code> do thiết bị ảo gây ra.</td></tr>
-    </table>
-
-    <h4>4. Sự cố thường gặp</h4>
-    <table>
-      <tr><th>Triệu chứng</th><th>Cách xử lý</th></tr>
-      <tr><td>Start treo rồi “Failed to fetch”</td><td>Server chưa chạy hoặc sai Host/Port ở tab Kết nối (local: <code>localhost</code> / <code>8000</code>).</td></tr>
-      <tr><td>“Token hết hạn…” / “ID đã thuộc user khác”</td><td>Đăng nhập lại / đổi Device ID (vd <code>SIM_Zone2</code>).</td></tr>
-      <tr><td>Badge “MQTT từ chối đăng nhập”</td><td>Sai user/password (phân biệt hoa thường) — sửa ở ⚙️, trang tự thử lại mỗi 5s.</td></tr>
-      <tr><td>Đèn/bơm không bật, log ⚠ “bỏ qua”</td><td>Đang pin cạn → bấm 🔋 Sạc đầy.</td></tr>
-      <tr><td>Đất khô mà không tự tưới</td><td>Đang MANUAL; hoặc bồn cạn / pin cạn (server không bơm); hoặc trong 300s nghỉ sau lần tưới có nước trước đó; hoặc đất chưa xuống dưới ngưỡng “bật khi đất &lt;”.</td></tr>
-      <tr><td>Khung Thông báo trống</td><td>Chưa bấm Bật; server chưa restart sau khi cập nhật code; “mất kết nối” cần ~240s.</td></tr>
-      <tr><td><code>dotnet test</code> báo MSB3027 (file bị khoá)</td><td>Server đang chạy giữ file exe → dừng server, hoặc thêm <code>--artifacts-path &lt;thư mục tạm&gt;</code>.</td></tr>
-      <tr><td>Tải lại trang thì thiết bị ảo dừng</td><td>Trạng thái chỉ nằm trong trang → bấm Start lại (dữ liệu trên server vẫn còn).</td></tr>
-      <tr><td>Ô Profile báo “chưa có file”</td><td>Thiếu <code>demo-profiles.local.js</code> cạnh <code>demo-dashboard.html</code> → copy từ <code>demo-profiles.example.js</code>, điền, Ctrl+F5.</td></tr>
-      <tr><td>Đăng nhập báo sai (401) với profile mới</td><td>Tài khoản chưa có trên server đó → bấm <b>Đăng ký</b> 1 lần (ô đã điền sẵn) rồi Đăng nhập.</td></tr>
-    </table>
-
-    <h4>5. Test tự động</h4>
-    <div class="code-block">
-      <button class="copy-btn">Copy</button>
-      <pre>dotnet test PlantTreeIoTServer.Tests/PlantTreeIoTServer.Tests.csproj
-node --test "tests-js/*.test.mjs"</pre>
-    </div>
-  </details>
-
-  <div class="conn-bar">
-    <div class="field"><label for="sim-id">Device ID</label><input id="sim-id" style="width:170px" value="SIM_Zone1"></div>
-    <div class="field"><label for="sim-name">Tên</label><input id="sim-name" style="width:190px" value="Thiết bị ảo Zone 1"></div>
-    <button class="run-btn" id="sim-start">▶ Start</button>
-    <button class="run-btn" id="sim-stop" style="background:#334155;color:#e2e8f0" disabled>■ Stop</button>
-    <div class="conn-status">Trạng thái: <b id="sim-badge">chưa chạy</b> · Mode: <b id="sim-mode">—</b></div>
+  <div class="sim-prereq">
+    <b>Trước khi chạy</b>
+    <span><svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>Đã đăng nhập ở tab Kết nối (host + token của server)</span>
+    <span><svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>Credential HiveMQ riêng cho giả lập (vd <code class="sim-code">planttree-sim</code>)</span>
+    <span><svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Giữ tab này hiển thị khi demo — tab ẩn lâu bị trình duyệt giãn nhịp gửi</span>
   </div>
 
-  <details class="sim-mqtt-cfg">
-    <summary>⚙️ MQTT (HiveMQ WebSocket) — lưu trong trình duyệt, không ghi vào file</summary>
-    <div class="conn-bar">
-      <div class="field"><label for="sim-mqtt-host">Host</label><input id="sim-mqtt-host" style="width:360px"></div>
-      <div class="field"><label for="sim-mqtt-user">User</label><input id="sim-mqtt-user" style="width:150px" placeholder="planttree-sim"></div>
-      <div class="field"><label for="sim-mqtt-pass">Password</label><input id="sim-mqtt-pass" type="password" style="width:150px"></div>
+  <div class="sim-card sim-guide" id="sim-guide" hidden>
+    <div class="sim-guide-head">
+      <svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg>
+      <h3>Hướng dẫn chạy server &amp; test demo thiết bị ảo</h3>
+      <button type="button" class="sim-icon-btn" data-panel-close="guide" aria-label="Đóng hướng dẫn">
+        <svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
     </div>
-  </details>
 
-  <div id="sim-error" class="alert danger" style="display:none"></div>
-
-  <div class="sim-layout">
-    <div class="sim-panel" id="sim-left">
-      <div class="sim-scene">
-        <div id="sim-cut-banner" class="sim-cut-banner">⚡ PIN CẠN — đã cắt tải, lệnh bật bơm/đèn bị bỏ qua. Bấm 🔋 Sạc đầy</div>
-        <svg viewBox="0 0 300 200" role="img" aria-label="Cảnh thiết bị ảo: chậu cây, đèn, bơm, bồn nước, pin">
-          <rect id="sv-sky" x="0" y="0" width="300" height="200" rx="8" fill="#e0f2fe"/>
-          <g id="sv-sun"><circle cx="268" cy="26" r="13" fill="#facc15"/></g>
-          <g id="sv-moon" style="display:none"><circle cx="268" cy="26" r="12" fill="#e2e8f0"/><circle cx="274" cy="22" r="10" fill="#1e293b"/></g>
-          <text id="sv-lux" x="232" y="54" font-size="9" fill="#475569">— lux</text>
-          <line x1="150" y1="0" x2="150" y2="22" stroke="#475569" stroke-width="2"/>
-          <path d="M132 22 h36 l-6 12 h-24z" fill="#334155"/>
-          <circle id="sv-bulb" cx="150" cy="38" r="8" fill="#64748b"/>
-          <polygon id="sv-glow" points="128,40 172,40 205,124 95,124" fill="#fde047" opacity="0"/>
-          <text id="sv-pwm" x="176" y="34" font-size="9" fill="#a16207"></text>
-          <path d="M150 132 C150 110 150 98 150 82" stroke="#15803d" stroke-width="3" fill="none"/>
-          <g id="sv-leaves" fill="#4ade80">
-            <ellipse cx="136" cy="98" rx="14" ry="6" transform="rotate(-25 136 98)"/>
-            <ellipse cx="164" cy="92" rx="14" ry="6" transform="rotate(25 164 92)"/>
-            <ellipse cx="140" cy="114" rx="12" ry="5" transform="rotate(-15 140 114)"/>
-            <ellipse cx="161" cy="110" rx="12" ry="5" transform="rotate(15 161 110)"/>
-          </g>
-          <path d="M118 132 h64 l-8 44 h-48z" fill="#c2410c"/>
-          <rect id="sv-soil" x="114" y="127" width="72" height="9" rx="2" fill="#78350f"/>
-          <text id="sv-soil-txt" x="150" y="160" font-size="11" text-anchor="middle" fill="#fff">—</text>
-          <rect x="20" y="106" width="42" height="70" rx="5" fill="#e2e8f0" stroke="#94a3b8"/>
-          <rect id="sv-water" x="22" y="124" width="38" height="50" rx="4" fill="#60a5fa"/>
-          <text id="sv-tank-txt" x="41" y="100" font-size="9" text-anchor="middle" fill="#1d4ed8">bồn OK</text>
-          <rect id="sv-pump" x="70" y="154" width="24" height="16" rx="3" fill="#475569"/>
-          <text id="sv-pump-txt" x="82" y="165" font-size="8" text-anchor="middle" fill="#fff">OFF</text>
-          <path d="M62 162 h8 M94 162 h8 v-64 h22" stroke="#3b82f6" stroke-width="3" fill="none"/>
-          <g id="sv-drops" fill="#3b82f6" style="display:none">
-            <circle class="sv-drop" cx="126" cy="106" r="2"/><circle class="sv-drop" cx="131" cy="114" r="2"/>
-            <circle class="sv-drop" cx="124" cy="119" r="2"/><circle class="sv-drop" cx="134" cy="123" r="2"/>
-          </g>
-          <rect x="226" y="146" width="50" height="22" rx="4" fill="#fff" stroke="#64748b"/>
-          <rect x="276" y="153" width="4" height="8" fill="#64748b"/>
-          <rect id="sv-batt" x="229" y="149" width="34" height="16" rx="2" fill="#22c55e"/>
-          <text id="sv-batt-txt" x="251" y="182" font-size="9" text-anchor="middle" fill="#334155">—</text>
-          <rect x="8" y="8" width="118" height="22" rx="3" fill="#020617" stroke="#334155"/>
-          <text id="sv-tft" x="14" y="23" font-size="9" fill="#6ee7b7" font-family="monospace">Xmini SIM</text>
-        </svg>
+    <div class="sim-guide-cols">
+      <div class="sim-tile sim-guide-col">
+        <h4>Bắt đầu nhanh</h4>
+        <ol class="sim-steps">
+          <li><span class="sim-step-n">1</span><div><div class="sim-step-t">Chạy server .NET trên máy demo</div><div class="sim-step-d">Chờ log “Now listening on: http://[::]:8000” và “Subscribed to xmini/sensor_data, xmini/config, xmini-sim/+/sensor_data, xmini-sim/+/config”. Cần MongoDB ở localhost:27017.</div></div></li>
+          <li><span class="sim-step-n">2</span><div><div class="sim-step-t">Đăng nhập ở tab Kết nối</div><div class="sim-step-d">Cách nhanh: chọn Profile (“Test local” / “Demo thật”) → Đăng nhập; trang nhớ profile lần trước. Không dùng profile: Host localhost, Port 8000 → Đăng ký (lần đầu trên DB này) → Đăng nhập.</div></div></li>
+          <li><span class="sim-step-n">3</span><div><div class="sim-step-t">Nhập MQTT một lần</div><div class="sim-step-d">Bấm Cài đặt MQTT: User planttree-sim (phân biệt hoa thường) + Password. Trình duyệt nhớ cho lần sau.</div></div></li>
+          <li><span class="sim-step-n">4</span><div><div class="sim-step-t">Khởi động</div><div class="sim-step-d">Badge chuyển “online (MQTT)”; nhật ký có ↑ config rồi telemetry mỗi 10 giây.</div></div></li>
+          <li><span class="sim-step-n">5</span><div><div class="sim-step-t">Bật Thông báo</div><div class="sim-step-d">Bật công tắc ở khung Thông báo (thấy “đang nghe SIM_Zone1”). Tuỳ chọn: MQTTx subscribe xmini-sim/# và xmini/# để người xem thấy message thật.</div></div></li>
+        </ol>
+        <div class="code-block"><button class="copy-btn">Copy</button><pre>cd plant-tree-iot
+dotnet run --project PlantTreeIoTServer --launch-profile http</pre></div>
+        <ul class="sim-notes">
+          <li>Kiểm tra nhanh: curl -i http://localhost:8000/api/devices → 401 là server đã chạy.</li>
+          <li>Chưa có MongoDB: docker run -d --name planttree-mongo -p 27017:27017 mongo:7.0</li>
+          <li>Sau khi pull / sửa code server: Ctrl+C rồi chạy lại. Chỉ sửa trang này thì Ctrl+F5 là đủ.</li>
+          <li>Profile: copy demo-profiles.example.js thành demo-profiles.local.js (cạnh file dashboard, không commit) và điền mật khẩu.</li>
+          <li>(Tuỳ chọn) gửi Notify thật: đặt NOTIFY_URL và NOTIFY_API_KEY trước khi chạy server.</li>
+          <li>Dùng server trên Mac: merge vào main → CI build image → trên Mac chạy docker compose -f docker-compose.deploy.yml pull rồi up -d; Host ở tab Kết nối là URL của Mac.</li>
+          <li>HiveMQ Cloud (làm 1 lần): credential planttree-sim có quyền xmini-sim/#; credential của server có quyền cả xmini/# và xmini-sim/#.</li>
+        </ul>
       </div>
-      <div id="sim-chips" class="sim-chips"></div>
+
+      <div class="sim-tile sim-guide-col">
+        <h4>Checklist test <span id="sim-checks-count">0/11 đã kiểm</span></h4>
+        <div class="sim-checks" id="sim-checks">
+          <label class="sim-check"><input type="checkbox"><span><span class="sim-check-t">1. Tự động → Đất khô</span><br><span class="sim-check-e">↓ {"pump":true,"mode":"auto"}; đất +8%/10s; bơm tự tắt sau 20s; nghỉ 300s mới tự tưới lại.</span></span></label>
+          <label class="sim-check"><input type="checkbox"><span><span class="sim-check-t">2. Tưới · Tắt · Bật đèn · Tắt đèn</span><br><span class="sim-check-e">200, nhật ký ↓ lệnh rồi ↑ telemetry; chế độ giữ nguyên.</span></span></label>
+          <label class="sim-check"><input type="checkbox"><span><span class="sim-check-t">3. Thủ công → Tự động</span><br><span class="sim-check-e">MANUAL ↔ AUTO. Bật tự động lúc tối → server gửi ↓ {"light":true,…} ở telemetry kế tiếp → đèn bật.</span></span></label>
+          <label class="sim-check"><input type="checkbox"><span><span class="sim-check-t">4. Ban đêm / Ban ngày (tự động)</span><br><span class="sim-check-e">↓ {"light":true,"light_pwm":180,"mode":"auto"} → đèn bật / ↓ {"light":false,…} → tắt. Tắt đèn tay ban đêm → giữ tắt tới lần vượt ngưỡng sau.</span></span></label>
+          <label class="sim-check"><input type="checkbox"><span><span class="sim-check-t">5. Ngưỡng bật bơm = 40 → Lưu ngưỡng</span><br><span class="sim-check-e">↓ {"config":{"soil_on_pct":40}} → ↑ config echo; server tự tưới theo ngưỡng mới. Quá giới hạn bị kẹp (PWM 999 → 255).</span></span></label>
+          <label class="sim-check"><input type="checkbox"><span><span class="sim-check-t">6. Pin yếu</span><br><span class="sim-check-e">Pin 15% màu cam; thông báo “Pin yếu · Pin 15%”; bơm/đèn vẫn chạy.</span></span></label>
+          <label class="sim-check"><input type="checkbox"><span><span class="sim-check-t">7. Pin cạn → Bật đèn → Sạc đầy</span><br><span class="sim-check-e">Băng đỏ pin cạn, tải bị cắt, nhật ký “bỏ qua light:true”; thông báo “Pin cạn — đã ngắt tải”. Sạc đầy → dùng lại bình thường.</span></span></label>
+          <label class="sim-check"><input type="checkbox"><span><span class="sim-check-t">8. Hết nước → Đất khô → Đổ nước</span><br><span class="sim-check-e">Bồn “HẾT NƯỚC”, thông báo “Bồn hết nước”; server không bơm khi bồn cạn. Đổ nước xong, đất còn khô → server tưới ngay.</span></span></label>
+          <label class="sim-check"><input type="checkbox"><span><span class="sim-check-t">9. Mất kết nối (hoặc Dừng) → chờ ~4 phút → Kết nối lại</span><br><span class="sim-check-e">Ngừng gửi; sau ~240s thông báo “Thiết bị mất kết nối”; kết nối lại → gửi lại config + telemetry.</span></span></label>
+          <label class="sim-check"><input type="checkbox"><span><span class="sim-check-t">10. Tick Gửi cả sang Notify thật</span><br><span class="sim-check-e">“Đang gửi cả sang Notify thật”, hoặc cảnh báo nếu server chưa có NOTIFY_URL / NOTIFY_API_KEY.</span></span></label>
+          <label class="sim-check"><input type="checkbox"><span><span class="sim-check-t">11. Suốt quá trình (xem trên MQTTx)</span><br><span class="sim-check-e">Không có message nào trên xmini/control do thiết bị ảo gây ra.</span></span></label>
+        </div>
+      </div>
+
+      <div class="sim-tile sim-guide-col">
+        <h4>Sự cố thường gặp</h4>
+        <div>
+          <details class="sim-faq"><summary>Khởi động treo rồi “Failed to fetch”</summary><p>Server chưa chạy hoặc sai Host/Port ở tab Kết nối (local: localhost / 8000).</p></details>
+          <details class="sim-faq"><summary>“Token hết hạn…” / “ID đã thuộc user khác”</summary><p>Đăng nhập lại / đổi Device ID (vd SIM_Zone2).</p></details>
+          <details class="sim-faq"><summary>Badge “MQTT từ chối đăng nhập”</summary><p>Sai user/password (phân biệt hoa thường) — sửa ở Cài đặt MQTT, trang tự thử lại mỗi 5 giây.</p></details>
+          <details class="sim-faq"><summary>Đèn/bơm không bật, nhật ký báo “bỏ qua”</summary><p>Đang pin cạn → bấm Sạc đầy.</p></details>
+          <details class="sim-faq"><summary>Đất khô mà không tự tưới</summary><p>Đang thủ công; hoặc bồn cạn / pin cạn (server không bơm); hoặc trong 300s nghỉ sau lần tưới trước; hoặc đất chưa xuống dưới ngưỡng bật bơm.</p></details>
+          <details class="sim-faq"><summary>Khung Thông báo trống</summary><p>Chưa bật công tắc; server chưa restart sau khi cập nhật code; “mất kết nối” cần ~240 giây.</p></details>
+          <details class="sim-faq"><summary>dotnet test báo MSB3027 (file bị khoá)</summary><p>Server đang chạy giữ file exe → dừng server, hoặc thêm --artifacts-path &lt;thư mục tạm&gt;.</p></details>
+          <details class="sim-faq"><summary>Tải lại trang thì thiết bị ảo dừng</summary><p>Trạng thái chỉ nằm trong trang → bấm Khởi động lại (dữ liệu trên server vẫn còn).</p></details>
+          <details class="sim-faq"><summary>Ô Profile báo “chưa có file”</summary><p>Thiếu demo-profiles.local.js cạnh demo-dashboard.html → copy từ demo-profiles.example.js, điền, Ctrl+F5.</p></details>
+          <details class="sim-faq"><summary>Đăng nhập báo sai (401) với profile mới</summary><p>Tài khoản chưa có trên server đó → bấm Đăng ký 1 lần (ô đã điền sẵn) rồi Đăng nhập.</p></details>
+        </div>
+      </div>
     </div>
-    <div class="sim-panel sim-log-panel">
-      <div class="sim-log-head">MQTT · <span id="sim-log-filter">xmini-sim/…/#</span>
-        <span class="sim-log-legend" title="Bấm một dòng log để xem payload đầy đủ">
-          <span class="lg tick">⏱ tự gửi 10s</span> <span class="lg scn">🧪 kịch bản</span> <span class="lg up">↑ sau lệnh</span>
-          <span class="lg down">↓ lệnh</span> <span class="lg cfg">↑ config</span> <span class="lg warn">⚠ bị bỏ qua</span> <span class="lg err">✗ lỗi</span>
-        </span>
+
+    <div class="sim-guide-foot">
+      <div class="sim-warn">
+        <svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+        <span>Server local nối HiveMQ thật và nghe cả <b>xmini/…</b>: nếu ESP32 thật đang cắm điện, server local có thể tự tưới cho nó. Rút điện ESP32 nếu không muốn.</span>
+      </div>
+      <div class="code-block"><button class="copy-btn">Copy</button><pre>dotnet test PlantTreeIoTServer.Tests/PlantTreeIoTServer.Tests.csproj
+node --test "tests-js/*.test.mjs"</pre></div>
+    </div>
+  </div>
+
+  <div class="sim-card sim-devbar">
+    <div class="sim-devbar-row">
+      <label class="sim-field">Device ID
+        <input id="sim-id" class="sim-input sim-mono" style="width:170px" value="SIM_Zone1">
+      </label>
+      <label class="sim-field">Tên
+        <input id="sim-name" class="sim-input" style="width:220px" value="Thiết bị ảo Zone 1">
+      </label>
+      <div class="sim-devbar-btns">
+        <button type="button" class="sim-btn sim-btn-primary" id="sim-start">
+          <svg class="sim-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>
+          Khởi động
+        </button>
+        <button type="button" class="sim-btn" id="sim-stop" disabled>
+          <svg class="sim-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+          Dừng
+        </button>
+      </div>
+      <div class="sim-devbar-status">
+        <span class="sim-pill" id="sim-badge">chưa chạy</span>
+        <span class="sim-pill" id="sim-mode">—</span>
+        <div class="sim-tel">
+          <span id="sim-tel-txt">Không gửi telemetry</span>
+          <div class="sim-meter"><div id="sim-tel-bar"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="sim-mqtt-panel" id="sim-mqtt-panel" hidden>
+      <div class="sim-panel-title"><b>MQTT (HiveMQ WebSocket)</b><span>Lưu trong trình duyệt, không ghi vào file. Sai mật khẩu → badge báo “MQTT từ chối đăng nhập”, trang tự thử lại mỗi 5 giây.</span></div>
+      <label class="sim-field sim-grow">Host
+        <input id="sim-mqtt-host" class="sim-input sim-mono">
+      </label>
+      <label class="sim-field">User
+        <input id="sim-mqtt-user" class="sim-input sim-mono" style="width:180px" placeholder="planttree-sim">
+      </label>
+      <label class="sim-field">Password
+        <input id="sim-mqtt-pass" class="sim-input" style="width:180px" type="password">
+      </label>
+    </div>
+  </div>
+
+  <div id="sim-error" class="sim-error" style="display:none"></div>
+
+  <div class="sim-main">
+    <div class="sim-card sim-stage-card">
+      <div class="sim-stage">
+        <svg id="sc-svg" viewBox="0 0 640 440" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Cây quất trong chậu cùng bồn nước, bơm, đèn LED và hộp ESP32">
+          <defs>
+            <linearGradient id="scSkyDay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9d8ff"/><stop offset="0.55" stop-color="#d9eeff"/><stop offset="1" stop-color="#f1f8ee"/></linearGradient>
+            <linearGradient id="scSkyNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070d24"/><stop offset="0.6" stop-color="#111c42"/><stop offset="1" stop-color="#1f2b55"/></linearGradient>
+            <radialGradient id="scHalo" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff3b0" stop-opacity="0.9"/><stop offset="0.35" stop-color="#fff3b0" stop-opacity="0.4"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></radialGradient>
+            <radialGradient id="scShadow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#000000" stop-opacity="0.38"/><stop offset="1" stop-color="#000000" stop-opacity="0"/></radialGradient>
+            <linearGradient id="scCone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a6" stop-opacity="0.6"/><stop offset="1" stop-color="#ffe9a6" stop-opacity="0"/></linearGradient>
+            <linearGradient id="scPot" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a8481f"/><stop offset="0.42" stop-color="#d9783f"/><stop offset="0.7" stop-color="#b9562a"/><stop offset="1" stop-color="#93401b"/></linearGradient>
+            <linearGradient id="scRim" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c45f2c"/><stop offset="0.45" stop-color="#e8955c"/><stop offset="1" stop-color="#b5532a"/></linearGradient>
+            <linearGradient id="scTrunk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a371f"/><stop offset="0.5" stop-color="#8b5a35"/><stop offset="1" stop-color="#5e3a21"/></linearGradient>
+            <linearGradient id="scWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8d6342"/><stop offset="1" stop-color="#6a462b"/></linearGradient>
+            <linearGradient id="scWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc4ff"/><stop offset="1" stop-color="#2b7de0"/></linearGradient>
+            <filter id="scBlur" x="-50%" y="-300%" width="200%" height="700%"><feGaussianBlur stdDeviation="7"/></filter>
+            <mask id="scMoonMask" maskUnits="userSpaceOnUse" x="520" y="40" width="90" height="90"><rect x="520" y="40" width="90" height="90" fill="#ffffff"/><circle cx="571" cy="74" r="19" fill="#000000"/></mask>
+          </defs>
+
+          <rect id="sc-sky" x="0" y="0" width="640" height="440" fill="url(#scSkyDay)"/>
+          <g id="sc-day" opacity="1">
+            <circle cx="560" cy="82" r="72" fill="url(#scHalo)"/>
+            <circle cx="560" cy="82" r="24" fill="#ffd24d"/>
+            <g fill="#ffffff">
+              <g class="sc-drift" fill-opacity="0.92"><circle cx="96" cy="88" r="16"/><circle cx="118" cy="76" r="22"/><circle cx="142" cy="88" r="16"/><rect x="96" y="88" width="46" height="16" rx="8"/></g>
+              <g fill-opacity="0.75"><circle cx="196" cy="42" r="10"/><circle cx="210" cy="35" r="14"/><circle cx="226" cy="42" r="10"/><rect x="196" y="42" width="30" height="10" rx="5"/></g>
+            </g>
+          </g>
+
+          <path id="sc-hill-far" d="M0 300 C 90 276 160 288 230 298 C 310 310 370 282 460 286 C 540 290 590 278 640 284 L640 366 L0 366 Z" fill="#cfe7cf"/>
+          <path id="sc-hill-near" d="M0 326 C 110 308 190 320 270 330 C 370 342 470 316 640 322 L640 366 L0 366 Z" fill="#b3d8b6"/>
+          <rect x="0" y="366" width="640" height="9" fill="#b08657"/>
+          <rect x="0" y="375" width="640" height="65" fill="url(#scWood)"/>
+          <path d="M0 404 H640 M168 375 V440 M436 375 V440" stroke="#4a301c" stroke-opacity="0.3" stroke-width="1.5"/>
+
+          <path d="M488 252 C 488 160 452 78 404 56" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+          <path d="M356 252 C 356 226 438 232 472 292" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+
+          <rect x="24" y="228" width="92" height="12" rx="6" fill="#334155"/>
+          <rect x="28" y="236" width="84" height="132" rx="12" fill="#e0f2fe" fill-opacity="0.35" stroke="#93c5fd" stroke-opacity="0.85" stroke-width="2"/>
+          <rect id="sc-water" x="34" y="264" width="72" height="98" rx="6" fill="url(#scWater)"/>
+          <rect id="sc-water-top" x="36" y="264" width="68" height="3" rx="1.5" fill="#dbeafe" fill-opacity="0.85"/>
+          <rect x="40" y="246" width="6" height="110" rx="3" fill="#ffffff" fill-opacity="0.45"/>
+          <path d="M98 272 H106 M98 300 H106 M98 328 H106" stroke="#3b82f6" stroke-opacity="0.6" stroke-width="1.5"/>
+
+          <path d="M112 354 H126" stroke="#8ea3b8" stroke-width="6" stroke-linecap="round"/>
+          <path d="M147 330 V270 Q147 258 159 258 H260 Q272 258 272 268 V272" fill="none" stroke="#8ea3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M147 330 V270 Q147 258 159 258 H260 Q272 258 272 268 V272" fill="none" stroke="#dbe5ee" stroke-opacity="0.6" stroke-width="2" stroke-linecap="round"/>
+          <rect x="266" y="270" width="12" height="6" rx="2" fill="#64748b"/>
+          <rect x="124" y="330" width="46" height="38" rx="9" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+          <rect id="sc-pump-band" x="124" y="344" width="46" height="8" fill="#475569"/>
+
+          <ellipse cx="320" cy="373" rx="96" ry="10" fill="url(#scShadow)"/>
+          <path d="M262 304 L378 304 L367 366 Q365 372 359 372 L281 372 Q275 372 273 366 Z" fill="url(#scPot)"/>
+          <path d="M270 330 H370" stroke="#f3b386" stroke-opacity="0.35" stroke-width="2"/>
+          <path d="M274 312 L284 312 L290 362 L282 362 Z" fill="#ffffff" fill-opacity="0.12"/>
+          <ellipse cx="320" cy="287" rx="66" ry="9" fill="#d97f48"/>
+          <ellipse cx="320" cy="287" rx="58" ry="6" fill="#5a2a12"/>
+          <ellipse id="sc-soil" cx="320" cy="287.5" rx="55" ry="5" fill="rgb(130,74,40)"/>
+          <path d="M314 289 C316 262 313 242 307 224 C303 212 297 202 287 194 L293 188 C303 195 309 204 313 213 C315 201 321 190 333 180 L339 186 C329 197 325 211 324 227 C323 248 325 268 327 289 Z" fill="url(#scTrunk)"/>
+          <path d="M319 284 C318 266 319 254 321 246" fill="none" stroke="#b07d4f" stroke-opacity="0.55" stroke-width="1.5" stroke-linecap="round"/>
+          <ellipse id="sc-soil-trunk" cx="320.5" cy="289" rx="11" ry="2.6" fill="rgb(130,74,40)"/>
+          <rect x="350" y="250" width="12" height="38" rx="2" fill="#3b2a6e"/>
+          <rect x="352" y="253" width="8" height="7" rx="1" fill="#0f172a"/>
+          <rect x="355" y="263" width="2" height="21" fill="#d4a72c" fill-opacity="0.8"/>
+          <ellipse id="sc-soil-probe" cx="356" cy="288" rx="9" ry="2.4" fill="rgb(130,74,40)"/>
+          <path d="M254 287 A66 9 0 0 0 386 287 L386 300 Q386 306 380 306 L260 306 Q254 306 254 300 Z" fill="url(#scRim)"/>
+
+          <g id="sc-canopy" transform="translate(0 0.0)">
+            <g class="sc-sway">
+              <g id="sc-leaf-dark" fill="rgb(31,122,77)">
+                <circle cx="266" cy="190" r="42"/><circle cx="374" cy="186" r="44"/><circle cx="320" cy="138" r="52"/><circle cx="250" cy="150" r="32"/>
+                <circle cx="392" cy="146" r="34"/><circle cx="320" cy="204" r="36"/><circle cx="292" cy="104" r="26"/><circle cx="350" cy="102" r="28"/>
+              </g>
+              <g id="sc-leaf-mid" fill="rgb(47,158,95)">
+                <circle cx="290" cy="166" r="42"/><circle cx="352" cy="160" r="44"/><circle cx="320" cy="116" r="38"/><circle cx="262" cy="208" r="28"/>
+                <circle cx="380" cy="210" r="28"/><circle cx="320" cy="184" r="40"/><circle cx="240" cy="180" r="22"/><circle cx="402" cy="176" r="24"/>
+                <ellipse cx="224" cy="178" rx="11" ry="5" transform="rotate(-35 224 178)"/><ellipse cx="416" cy="170" rx="11" ry="5" transform="rotate(35 416 170)"/>
+                <ellipse cx="244" cy="226" rx="11" ry="5" transform="rotate(-20 244 226)"/><ellipse cx="398" cy="228" rx="11" ry="5" transform="rotate(20 398 228)"/>
+                <ellipse cx="296" cy="84" rx="11" ry="5" transform="rotate(-20 296 84)"/><ellipse cx="346" cy="82" rx="11" ry="5" transform="rotate(20 346 82)"/>
+              </g>
+              <g id="sc-leaf-light" fill="rgb(92,201,133)">
+                <circle cx="300" cy="128" r="24"/><circle cx="342" cy="122" r="22"/><circle cx="276" cy="166" r="18"/><circle cx="356" cy="172" r="20"/><circle cx="318" cy="160" r="16"/>
+              </g>
+              <g fill="#ffffff" fill-opacity="0.16"><circle cx="292" cy="116" r="10"/><circle cx="334" cy="110" r="8"/><circle cx="268" cy="156" r="7"/></g>
+              <g id="sc-fruits" opacity="1">
+                <circle cx="282" cy="148" r="5.5" fill="#f59e0b"/><circle cx="280.5" cy="146.5" r="1.8" fill="#fde68a"/>
+                <circle cx="354" cy="136" r="5.5" fill="#f59e0b"/><circle cx="352.5" cy="134.5" r="1.8" fill="#fde68a"/>
+                <circle cx="304" cy="194" r="5.5" fill="#f59e0b"/><circle cx="302.5" cy="192.5" r="1.8" fill="#fde68a"/>
+                <circle cx="372" cy="196" r="5.5" fill="#f59e0b"/><circle cx="370.5" cy="194.5" r="1.8" fill="#fde68a"/>
+                <circle cx="258" cy="190" r="5.5" fill="#f59e0b"/><circle cx="256.5" cy="188.5" r="1.8" fill="#fde68a"/>
+                <circle cx="338" cy="172" r="5.5" fill="#f59e0b"/><circle cx="336.5" cy="170.5" r="1.8" fill="#fde68a"/>
+                <circle cx="318" cy="108" r="5.5" fill="#f59e0b"/><circle cx="316.5" cy="106.5" r="1.8" fill="#fde68a"/>
+                <circle cx="396" cy="158" r="5.5" fill="#f59e0b"/><circle cx="394.5" cy="156.5" r="1.8" fill="#fde68a"/>
+                <circle cx="236" cy="168" r="5.5" fill="#f59e0b"/><circle cx="234.5" cy="166.5" r="1.8" fill="#fde68a"/>
+              </g>
+            </g>
+          </g>
+          <g id="sc-fallen" opacity="0" fill="#a68b3c">
+            <ellipse cx="238" cy="369" rx="7" ry="2.6" transform="rotate(18 238 369)"/>
+            <ellipse cx="404" cy="370" rx="6.5" ry="2.4" transform="rotate(-14 404 370)"/>
+            <ellipse cx="420" cy="368" rx="5.5" ry="2.2" transform="rotate(26 420 368)"/>
+          </g>
+
+          <path d="M598 254 L606 224" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="606.5" cy="222" r="3.5" fill="#64748b"/>
+          <rect x="470" y="252" width="142" height="116" rx="14" fill="#1b2433" stroke="#2f3d55" stroke-width="1.5"/>
+          <rect x="482" y="264" width="118" height="64" rx="8" fill="#0a0f17"/>
+          <g fill="#334155"><circle cx="478" cy="260" r="2"/><circle cx="604" cy="260" r="2"/><circle cx="478" cy="360" r="2"/><circle cx="604" cy="360" r="2"/></g>
+          <text x="499" y="351" font-size="10" font-weight="600" fill="#94a3b8" letter-spacing="0.5">MQTT</text>
+          <rect x="548" y="339" width="40" height="17" rx="3.5" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+          <rect x="588.5" y="344" width="3.5" height="7" rx="1" fill="#94a3b8"/>
+          <path d="M262 0 V46 M378 0 V46" stroke="#4b5563" stroke-width="2"/>
+          <rect x="236" y="44" width="168" height="20" rx="10" fill="#1f2937" stroke="#374151" stroke-width="1.5"/>
+
+          <rect id="sc-tint" x="0" y="0" width="640" height="440" fill="#0a1233" opacity="0"/>
+
+          <g id="sc-night" opacity="0">
+            <circle cx="560" cy="82" r="44" fill="#c7d2fe" fill-opacity="0.12"/>
+            <circle cx="560" cy="82" r="22" fill="#eef2ff" mask="url(#scMoonMask)"/>
+            <g fill="#ffffff">
+              <circle cx="36" cy="46" r="1.6"/><circle cx="84" cy="22" r="1.2"/><circle class="sc-twinkle" cx="128" cy="70" r="1.5"/>
+              <circle cx="176" cy="36" r="1.3"/><circle cx="214" cy="96" r="1.1"/><circle class="sc-twinkle" cx="430" cy="30" r="1.5"/>
+              <circle cx="470" cy="100" r="1.2"/><circle cx="500" cy="40" r="1.4"/><circle cx="612" cy="30" r="1.2"/>
+              <circle class="sc-twinkle" cx="616" cy="142" r="1.4"/><circle cx="160" cy="124" r="1.1"/><circle cx="40" cy="150" r="1.3"/><circle cx="456" cy="172" r="1.1"/>
+            </g>
+          </g>
+
+          <polygon id="sc-cone" points="254,64 386,64 478,306 162,306" fill="url(#scCone)" opacity="0"/>
+          <rect id="sc-glow" x="244" y="52" width="152" height="20" rx="10" fill="#ffe9a6" filter="url(#scBlur)" opacity="0"/>
+          <rect id="sc-led" x="250" y="57" width="140" height="7" rx="3.5" fill="#4b5563"/>
+
+          <path id="sc-flow" class="sc-flow" d="M147 330 V270 Q147 258 159 258 H260 Q272 258 272 268 V272" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" opacity="0"/>
+          <g id="sc-drops" fill="#60a5fa" opacity="0">
+            <circle class="sc-drop" cx="270" cy="277" r="2.6"/><circle class="sc-drop" cx="275" cy="277" r="2.2"/><circle class="sc-drop" cx="272" cy="277" r="2.4"/>
+          </g>
+
+          <circle id="sc-pump-led" cx="161" cy="337" r="3" fill="#64748b"/>
+          <rect id="sc-screen" x="488" y="270" width="106" height="52" rx="4" fill="#04140d"/>
+          <g id="sc-tft" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="10" font-weight="500" fill="#94a3b8">
+            <text id="sc-tft1" x="495" y="287">Xmini SIM</text>
+            <text id="sc-tft2" x="495" y="301"></text>
+            <text id="sc-tft3" x="495" y="315">-- offline --</text>
+          </g>
+          <circle id="sc-mqtt-led" cx="490" cy="347.5" r="4.5" fill="#64748b"/>
+          <rect id="sc-batt" x="551" y="342" width="27" height="11" rx="1.5" fill="#22c55e"/>
+
+          <g font-size="11.5" font-weight="600" text-anchor="middle">
+            <rect x="8" y="392" width="112" height="26" rx="13" fill="#0b1220" fill-opacity="0.74"/>
+            <text id="sc-lbl-tank" x="64" y="409" fill="#e2e8f0">Bồn · đủ nước</text>
+            <rect x="126" y="392" width="90" height="26" rx="13" fill="#0b1220" fill-opacity="0.74"/>
+            <text id="sc-lbl-pump" x="171" y="409" fill="#e2e8f0">Bơm · tắt</text>
+            <rect x="276" y="392" width="88" height="26" rx="13" fill="#0b1220" fill-opacity="0.74"/>
+            <text id="sc-lbl-soil" x="320" y="409" fill="#e2e8f0">Đất —</text>
+            <rect x="474" y="392" width="132" height="26" rx="13" fill="#0b1220" fill-opacity="0.74"/>
+            <text id="sc-lbl-ctrl" x="540" y="409" fill="#e2e8f0">ESP32 · chưa chạy</text>
+            <rect x="414" y="41" width="116" height="26" rx="13" fill="#0b1220" fill-opacity="0.74"/>
+            <text id="sc-lbl-lamp" x="472" y="58" fill="#e2e8f0">Đèn · tắt</text>
+          </g>
+        </svg>
+
+        <div id="sim-cut-banner" class="sim-banner sim-banner-cut" hidden>
+          <svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+          <span><b>Pin cạn — đã ngắt tải.</b> Lệnh bật bơm/đèn sẽ bị bỏ qua cho tới khi sạc.</span>
+          <button type="button" class="sim-banner-btn" data-scenario="battery-full" data-label="Sạc đầy">Sạc đầy</button>
+        </div>
+        <div id="sim-link-banner" class="sim-banner sim-banner-link" hidden>
+          <svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M12 20h.01"/><path d="M2 2l20 20"/></svg>
+          <span><b>Mất kết nối MQTT (giả lập).</b> Thiết bị ngừng gửi telemetry — server báo offline sau ~240 giây.</span>
+          <button type="button" class="sim-banner-btn" data-scenario="link-up" data-label="Kết nối lại">Kết nối lại</button>
+        </div>
+        <div id="sim-idle-overlay" class="sim-idle">
+          <div class="sim-idle-card">
+            <b>Thiết bị ảo chưa chạy</b>
+            <span>Bấm Khởi động để đăng ký thiết bị, nối MQTT, gửi config rồi telemetry mỗi 10 giây.</span>
+            <button type="button" class="sim-btn sim-btn-primary" id="sim-idle-start">
+              <svg class="sim-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>
+              Khởi động
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sim-sub-head"><h3>Kịch bản</h3><span>Ép giá trị rồi gửi telemetry ngay</span></div>
+      <div class="sim-groups" id="sim-scenarios">
+        <div class="sim-group">
+          <span class="sim-group-label">Đất</span>
+          <button type="button" class="sim-chip-btn" data-scenario="dry-soil" data-label="Đất khô"><svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20v-7"/><path d="M12 13c0-3.3-2.7-6-6-6H4v1c0 3.3 2.7 5 6 5h2z"/><path d="M7 20h10"/></svg>Đất khô</button>
+        </div>
+        <div class="sim-group">
+          <span class="sim-group-label">Nước</span>
+          <button type="button" class="sim-chip-btn" data-scenario="water-empty" data-label="Hết nước"><svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5S12.5 5 12 2.5C11.5 5 10 7.4 8 9s-3 3.5-3 5.5a7 7 0 0 0 7 7z"/><path d="M3 3l18 18"/></svg>Hết nước</button>
+          <button type="button" class="sim-chip-btn" data-scenario="water-refill" data-label="Đổ nước"><svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5S12.5 5 12 2.5C11.5 5 10 7.4 8 9s-3 3.5-3 5.5a7 7 0 0 0 7 7z"/></svg>Đổ nước</button>
+        </div>
+        <div class="sim-group">
+          <span class="sim-group-label">Pin</span>
+          <button type="button" class="sim-chip-btn" data-scenario="low-battery" data-label="Pin yếu"><svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2"/><path d="M6 10v4"/></svg>Pin yếu</button>
+          <button type="button" class="sim-chip-btn" data-scenario="battery-cut" data-label="Pin cạn"><svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/></svg>Pin cạn</button>
+          <button type="button" class="sim-chip-btn" data-scenario="battery-full" data-label="Sạc đầy"><svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2"/><path d="m11.5 9-2 3h3l-2 3"/></svg>Sạc đầy</button>
+        </div>
+        <div class="sim-group">
+          <span class="sim-group-label">Thời gian</span>
+          <button type="button" class="sim-chip-btn" data-scenario="night" data-label="Ban đêm"><svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#a5b4fc" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Ban đêm</button>
+          <button type="button" class="sim-chip-btn" data-scenario="day" data-label="Ban ngày"><svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Ban ngày</button>
+        </div>
+        <div class="sim-group">
+          <span class="sim-group-label">Kết nối</span>
+          <button type="button" class="sim-chip-btn" data-scenario="link-down" data-label="Mất kết nối"><svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M12 20h.01"/><path d="M2 2l20 20"/></svg>Mất kết nối</button>
+          <button type="button" class="sim-chip-btn" data-scenario="link-up" data-label="Kết nối lại"><svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M12 20h.01"/></svg>Kết nối lại</button>
+        </div>
+        <button type="button" class="sim-chip-btn sim-reset" data-scenario="reset" data-label="Reset"><svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/></svg>Reset</button>
+      </div>
+
+      <div class="sim-app" id="sim-app">
+        <div class="sim-sub-head">
+          <h3>Điều khiển như App</h3><span>/api/control → MQTT → thiết bị ảo</span>
+          <div class="sim-seg" role="group" aria-label="Chế độ">
+            <button type="button" data-app="auto-on" aria-pressed="false">Tự động</button>
+            <button type="button" data-app="auto-off" aria-pressed="false">Thủ công</button>
+          </div>
+        </div>
+        <div class="sim-groups">
+          <div class="sim-group">
+            <span class="sim-group-label">Bơm</span>
+            <span class="sim-state"><span class="sim-dot" id="sim-pump-dot"></span><span id="sim-pump-txt">—</span></span>
+            <button type="button" class="sim-chip-btn sim-chip-primary" data-app="water-on">Tưới</button>
+            <button type="button" class="sim-chip-btn" data-app="water-off">Tắt</button>
+          </div>
+          <div class="sim-group">
+            <span class="sim-group-label">Đèn</span>
+            <span class="sim-state"><span class="sim-dot" id="sim-light-dot"></span><span id="sim-light-txt">—</span></span>
+            <button type="button" class="sim-chip-btn sim-chip-primary" data-app="light-on">Bật</button>
+            <button type="button" class="sim-chip-btn" data-app="light-off">Tắt</button>
+          </div>
+          <span id="sim-app-status" class="sim-app-status"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sim-card sim-log-card">
+      <div class="sim-log-head">
+        <svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg>
+        <h3>Nhật ký MQTT</h3>
+        <code class="sim-code" id="sim-log-filter">xmini-sim/…/#</code>
+        <span class="sim-log-hint">Bấm một dòng để xem payload</span>
+      </div>
+      <div class="sim-legend">
+        <span class="k-tick"><i></i>↑ tự gửi 10s</span>
+        <span class="k-scn"><i></i>↑ kịch bản</span>
+        <span class="k-up"><i></i>↑ sau lệnh</span>
+        <span class="k-down"><i></i>↓ lệnh</span>
+        <span class="k-cfg"><i></i>↑ config</span>
+        <span class="k-warn"><i></i>bỏ qua</span>
+        <span class="k-err"><i></i>lỗi</span>
       </div>
       <div id="sim-log" class="sim-log"></div>
     </div>
-    <div class="sim-panel sim-notify-panel">
-      <div class="sim-notify-head">
-        <b>🔔 Thông báo</b>
-        <span id="sim-notify-state" class="sim-notify-state">tắt</span>
-        <button class="sim-btn" id="sim-notify-toggle">Bật</button>
+  </div>
+
+  <div class="sim-row2">
+    <div class="sim-card sim-sensors">
+      <div class="sim-sub-head"><h3>Cảm biến</h3><span>telemetry mới nhất</span></div>
+      <div class="sim-tiles">
+        <div class="sim-tile sim-tile-soil">
+          <div class="sim-tile-label">
+            <svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20v-7"/><path d="M12 13c0-3.3-2.7-6-6-6H4v1c0 3.3 2.7 5 6 5h2z"/><path d="M12 11c0-3.3 2.7-6 6-6h2v1c0 3.3-2.7 5-6 5h-2z"/><path d="M7 20h10"/></svg>
+            Độ ẩm đất
+            <span class="sim-tag" id="sim-soil-tag" hidden></span>
+          </div>
+          <div class="sim-val"><span id="sim-soil-val">—</span><small>%</small></div>
+          <div class="sim-band">
+            <div class="sim-band-track"><div id="sim-band-dry" style="width:30%"></div><div id="sim-band-ok" style="width:30%"></div><div class="sim-band-wet"></div></div>
+            <div id="sim-soil-marker"></div>
+          </div>
+          <div class="sim-cap sim-cap-row"><span>Bật bơm &lt; <span id="sim-thr-on-lbl">30</span>%</span><span>Tắt bơm &gt; <span id="sim-thr-off-lbl">60</span>%</span></div>
+        </div>
+        <div class="sim-tile">
+          <div class="sim-tile-label">
+            <svg id="sim-ico-sun" class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            <svg id="sim-ico-moon" class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#a5b4fc" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+            Ánh sáng
+          </div>
+          <div class="sim-val"><span id="sim-lux-val">—</span><small> lux</small></div>
+          <div class="sim-cap" id="sim-lux-cap">light_lux</div>
+        </div>
+        <div class="sim-tile">
+          <div class="sim-tile-label">
+            <svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2"/><path d="M6 10v4"/></svg>
+            Pin
+          </div>
+          <div class="sim-val"><span id="sim-batt-val">—</span><small>%</small></div>
+          <div class="sim-meter"><div id="sim-batt-bar"></div></div>
+          <div class="sim-cap" id="sim-batt-cap">battery_percent</div>
+        </div>
+        <div class="sim-tile">
+          <div class="sim-tile-label">
+            <svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 14.8V4a2 2 0 1 0-4 0v10.8a4 4 0 1 0 4 0z"/></svg>
+            Nhiệt độ
+          </div>
+          <div class="sim-val"><span id="sim-temp-val">—</span><small> °C</small></div>
+          <div class="sim-cap">temperature_c</div>
+        </div>
+        <div class="sim-tile">
+          <div class="sim-tile-label">
+            <svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16.3c2.2 0 4-1.8 4-4 0-1.2-.6-2.2-1.7-3.2S7.5 6.8 7 5.3c-.4 1.5-1.2 2.9-2.3 3.8S3 11.1 3 12.3c0 2.2 1.8 4 4 4z"/><path d="M12.6 6.6A11 11 0 0 0 14.2 3c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.9 6.9 0 0 1-11.7 5"/></svg>
+            Độ ẩm không khí
+          </div>
+          <div class="sim-val"><span id="sim-hum-val">—</span><small>%</small></div>
+          <div class="sim-cap">humidity_percent</div>
+        </div>
+        <div class="sim-tile">
+          <div class="sim-tile-label">
+            <svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#c4a5fd" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/></svg>
+            Áp suất
+          </div>
+          <div class="sim-val"><span id="sim-press-val">—</span><small> hPa</small></div>
+          <div class="sim-cap">pressure_hpa</div>
+        </div>
+        <div class="sim-tile">
+          <div class="sim-tile-label">
+            <svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M5 11c2.3-1 4.7 1 7 0s4.7-1 7 0"/></svg>
+            Bồn nước
+          </div>
+          <div class="sim-val" id="sim-water-val">—</div>
+          <div class="sim-cap">water_ok · cảm biến phao</div>
+        </div>
       </div>
-      <label class="sim-notify-fwd"><input type="checkbox" id="sim-notify-forward"> 📤 Gửi cả sang Notify thật <small>(người dùng thật sẽ nhận)</small></label>
+    </div>
+
+    <div class="sim-card sim-notify">
+      <div class="sim-notify-head">
+        <svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
+        <h3>Thông báo</h3>
+        <span id="sim-notify-state" class="sim-notify-state">tắt</span>
+        <button type="button" class="sim-btn" id="sim-notify-toggle" style="margin-left:auto;height:34px;padding:0 12px;font-size:13px">Bật</button>
+      </div>
+      <label class="sim-fwd"><input type="checkbox" id="sim-notify-forward"><span>Gửi cả sang Notify thật <span class="sim-subtle">— người dùng thật sẽ nhận</span></span></label>
       <div id="sim-notify-fwd-status" class="sim-app-status"></div>
       <div id="sim-notify-list" class="sim-notify-list"></div>
     </div>
   </div>
 
-  <h3>Kịch bản <span style="font-size:12px;color:#94a3b8">(ép giá trị rồi gửi telemetry ngay)</span></h3>
-  <div class="sim-btnrow" id="sim-scenarios">
-    <button class="sim-btn" data-scenario="dry-soil">🏜 Đất khô</button>
-    <button class="sim-btn" data-scenario="water-empty">🚱 Hết nước</button>
-    <button class="sim-btn" data-scenario="water-refill">💧 Đổ nước</button>
-    <button class="sim-btn" data-scenario="low-battery">🪫 Pin yếu</button>
-    <button class="sim-btn" data-scenario="battery-cut">🔌 Pin cạn</button>
-    <button class="sim-btn" data-scenario="battery-full">🔋 Sạc đầy</button>
-    <button class="sim-btn" data-scenario="night">🌙 Ban đêm</button>
-    <button class="sim-btn" data-scenario="day">☀️ Ban ngày</button>
-    <button class="sim-btn" data-scenario="link-down">📴 Mất kết nối</button>
-    <button class="sim-btn" data-scenario="link-up">📶 Kết nối lại</button>
-    <button class="sim-btn" data-scenario="reset">↺ Reset</button>
-  </div>
-
-  <h3>🤖 Chế độ auto &amp; ngưỡng <span style="font-size:12px;color:#94a3b8">(PUT /api/control/{id}/config → MQTT → thiết bị ảo → ↑ config echo)</span></h3>
-  <div class="sim-panel" id="sim-auto">
-    <div class="sim-btnrow">
-      <span style="font-size:13px;color:#cbd5e1">Mode: <b id="sim-mode2">—</b></span>
-      <button class="sim-btn" data-app="auto-on">🤖 Bật auto</button>
-      <button class="sim-btn" data-app="auto-off">✋ Tắt auto</button>
+  <div class="sim-card sim-auto" id="sim-auto">
+    <div class="sim-sub-head">
+      <div>
+        <h3>Chế độ tự động &amp; ngưỡng</h3>
+        <div class="sim-mono sim-subtle" style="font-size:11.5px">PUT /api/control/{id}/config → MQTT → thiết bị ảo → ↑ config echo</div>
+      </div>
+      <span class="sim-pill" id="sim-mode2">—</span>
     </div>
     <div class="sim-thr" id="sim-thr">
-      <div class="sim-thr-group"><b>Tưới (server tự tưới theo ngưỡng này)</b>
-        <label>bật khi đất &lt; <input type="number" data-key="soil_on_pct" min="0" max="100"> %</label>
-        <label>tắt khi đất &gt; <input type="number" data-key="soil_off_pct" min="0" max="100"> %</label>
-        <label>bơm chạy tối đa <input type="number" data-key="pump_max_run_s" min="0" max="3600"> s</label>
-        <label>nghỉ giữa 2 lần tưới <input type="number" data-key="pump_cooldown_s" min="0" max="3600"> s</label>
+      <div class="sim-tile sim-thr-group">
+        <div class="sim-thr-title">
+          <span class="sim-thr-ico" style="background:rgba(56,189,248,0.14);color:#38bdf8"><svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5S12.5 5 12 2.5C11.5 5 10 7.4 8 9s-3 3.5-3 5.5a7 7 0 0 0 7 7z"/></svg></span>
+          <span><b>Tưới</b><small>Server tự tưới theo các ngưỡng này</small></span>
+        </div>
+        <label class="sim-thr-row"><span>Bật bơm khi đất dưới</span><span class="sim-num"><input type="number" data-key="soil_on_pct" min="0" max="100"><span>%</span></span></label>
+        <label class="sim-thr-row"><span>Tắt bơm khi đất trên</span><span class="sim-num"><input type="number" data-key="soil_off_pct" min="0" max="100"><span>%</span></span></label>
+        <label class="sim-thr-row"><span>Bơm chạy tối đa</span><span class="sim-num"><input type="number" data-key="pump_max_run_s" min="0" max="3600"><span>s</span></span></label>
+        <label class="sim-thr-row"><span>Nghỉ giữa 2 lần tưới</span><span class="sim-num"><input type="number" data-key="pump_cooldown_s" min="0" max="3600"><span>s</span></span></label>
       </div>
-      <div class="sim-thr-group"><b>Đèn (server tự bật/tắt theo ngưỡng này)</b>
-        <label>bật khi ánh sáng &lt; <input type="number" data-key="lux_on" min="0" max="65535"> lux</label>
-        <label>tắt khi ánh sáng &gt; <input type="number" data-key="lux_off" min="0" max="65535"> lux</label>
-        <label>độ sáng auto <input type="number" data-key="light_auto_pwm" min="0" max="255"> /255</label>
+      <div class="sim-tile sim-thr-group">
+        <div class="sim-thr-title">
+          <span class="sim-thr-ico" style="background:rgba(251,191,36,0.14);color:#fbbf24"><svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></span>
+          <span><b>Đèn</b><small>Server tự bật/tắt theo ánh sáng</small></span>
+        </div>
+        <label class="sim-thr-row"><span>Bật đèn khi ánh sáng dưới</span><span class="sim-num"><input type="number" data-key="lux_on" min="0" max="65535"><span>lux</span></span></label>
+        <label class="sim-thr-row"><span>Tắt đèn khi ánh sáng trên</span><span class="sim-num"><input type="number" data-key="lux_off" min="0" max="65535"><span>lux</span></span></label>
+        <label class="sim-thr-row"><span>Độ sáng khi tự bật</span><span class="sim-num"><input type="number" data-key="light_auto_pwm" min="0" max="255"><span>/255</span></span></label>
       </div>
-      <div class="sim-thr-group"><b>Pin</b>
-        <label>cảnh báo khi &lt; <input type="number" data-key="batt_warn_pct" min="0" max="100"> %</label>
-        <label>hết cảnh báo khi ≥ <input type="number" data-key="batt_recover_pct" min="0" max="100"> %</label>
+      <div class="sim-tile sim-thr-group">
+        <div class="sim-thr-title">
+          <span class="sim-thr-ico" style="background:rgba(74,222,128,0.14);color:#4ade80"><svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2"/><path d="M6 10v4"/></svg></span>
+          <span><b>Pin</b><small>Gửi thông báo khi pin yếu</small></span>
+        </div>
+        <label class="sim-thr-row"><span>Cảnh báo khi pin dưới</span><span class="sim-num"><input type="number" data-key="batt_warn_pct" min="0" max="100"><span>%</span></span></label>
+        <label class="sim-thr-row"><span>Hết cảnh báo khi pin từ</span><span class="sim-num"><input type="number" data-key="batt_recover_pct" min="0" max="100"><span>%</span></span></label>
+        <div class="sim-thr-note">Giá trị quá giới hạn bị kẹp khi lưu (vd PWM 999 → 255).</div>
       </div>
     </div>
-    <div class="sim-btnrow">
-      <button class="sim-btn" id="sim-thr-save">💾 Lưu ngưỡng</button>
-      <button class="sim-btn" id="sim-thr-default">↺ Mặc định</button>
+    <div class="sim-thr-actions">
+      <button type="button" class="sim-btn sim-btn-primary" id="sim-thr-save">
+        <svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+        <span id="sim-thr-save-txt">Lưu ngưỡng</span>
+      </button>
+      <button type="button" class="sim-btn" id="sim-thr-default">Mặc định</button>
       <span id="sim-thr-status" class="sim-app-status"></span>
     </div>
   </div>
 
-  <h3>Điều khiển như App <span style="font-size:12px;color:#94a3b8">(gọi /api/control trên server → MQTT → thiết bị ảo)</span></h3>
-  <div class="sim-btnrow" id="sim-app">
-    <button class="sim-btn" data-app="water-on">🚿 Tưới</button>
-    <button class="sim-btn" data-app="water-off">⏹ Tắt bơm</button>
-    <button class="sim-btn" data-app="light-on">💡 Bật đèn</button>
-    <button class="sim-btn" data-app="light-off">🌑 Tắt đèn</button>
-    <span id="sim-app-status" class="sim-app-status"></span>
-  </div>
-
-  <div class="alert info">
-    Muốn <b>AI chat / MCP</b> điều khiển thiết bị ảo: chia sẻ nó cho service-account MCP — <code>POST /api/devices/SIM_Zone1/share</code> với body <code>{"email":"mcp@plant-tree.local"}</code>.
+  <div class="sim-hint">
+    <svg class="sim-ico" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/><path d="M9 13v2M15 13v2"/></svg>
+    <span>Muốn <b>AI chat / MCP</b> điều khiển thiết bị ảo: chia sẻ nó cho service-account MCP.</span>
+    <div class="code-block"><button class="copy-btn">Copy</button><pre>POST /api/devices/SIM_Zone1/share  {"email":"mcp@plant-tree.local"}</pre></div>
   </div>
 </section>
 
@@ -4071,7 +4612,8 @@ node --test "tests-js/*.test.mjs"</pre>
   // ===== Tab "📟 Thiết bị ảo": nối MQTT (WebSocket) + vòng tick + log (lõi mô phỏng ở <script id="sim-core">) =====
   (function () {
     const $ = id => document.getElementById(id);
-    if (!$('sim-start') || !window.SimCore) return;
+    if (!$('sim-start') || !window.SimCore || !window.SimView) return;
+    const SimView = window.SimView;
     const Sim = window.SimCore;
     const ID_RE = /^SIM_[A-Za-z0-9_-]{1,40}$/;
     const LS_MQTT = 'planttree-sim-mqtt';
@@ -4173,7 +4715,7 @@ node --test "tests-js/*.test.mjs"</pre>
         return;
       }
       const logKind = kind === 'config' ? 'cfg' : src === 'tick' ? 'tick' : src === 'scn' ? 'scn' : 'up';
-      const logLabel = logKind === 'tick' ? '⏱' : logKind === 'scn' ? `🧪 ${String(label).replace(/^\S+\s+/, '')}` : ''; // bỏ emoji của nút
+      const logLabel = logKind === 'tick' ? '⏱' : logKind === 'scn' ? String(label || '') : ''; // label = data-label của nút kịch bản
       client.publish(topic, payload, { qos: 0, retain: false }, err => err
         ? addLog('err', topic, `${err.message} · ${payload}`)
         : addLog(logKind, topic, payload, logLabel));
@@ -4235,74 +4777,105 @@ node --test "tests-js/*.test.mjs"</pre>
     }
 
     function render() {
+      renderChrome();
       if (!st) return;
       $('sim-mode').textContent = st.mode.toUpperCase();
       $('sim-mode2').textContent = st.mode.toUpperCase();
       $('sim-mode2').style.color = st.mode === 'auto' ? '#4ade80' : '#fbbf24';
       fillThresholds(false);
       const t = Sim.toTelemetry(st);
-      const chip = (txt, cls) => {
-        const c = document.createElement('span');
-        c.className = 'sim-chip' + (cls ? ' ' + cls : '');
-        c.textContent = txt;
-        return c;
-      };
-      $('sim-chips').replaceChildren(
-        chip(`🌱 đất ${t.soil_percent}%`, t.soil_dry_flag ? 'warn' : ''),
-        chip(t.pump_on ? '🚿 bơm BẬT' : '🚿 bơm tắt', t.pump_on ? 'pump' : ''),
-        chip(t.light_on ? `💡 đèn ${t.light_pwm}` : '💡 đèn tắt', t.light_on ? 'on' : ''),
-        chip(t.water_ok ? '🪣 bồn OK' : '🚱 hết nước', t.water_ok ? '' : 'warn'),
-        chip(`🔋 ${t.battery_percent}% · ${t.battery_voltage_v}V`, t.batt_cut || t.low_batt ? 'warn' : ''),
-        chip(`☀️ ${t.light_lux} lux`),
-        chip(`🌡 ${t.temperature_c}°C`),
-        chip(`💧 ${t.humidity_percent}%`),
-        chip(`⏲ ${t.pressure_hpa} hPa`),
-      );
+      renderSensors(t);
       renderScene(t);
     }
 
-    // --- Cảnh SVG (chỉ setAttribute/textContent — message từ broker không bao giờ thành HTML) ---
-    const lerp = (a, b, k) => Math.round(a + (b - a) * k);
-    function soilColor(pct) { // khô (vàng nâu) -> ướt (nâu đậm)
-      const k = Math.min(1, Math.max(0, pct / 100));
-      return `rgb(${lerp(180, 69, k)},${lerp(130, 36, k)},${lerp(70, 10, k)})`;
+    // Lớp phủ trên cảnh: chưa chạy / mất kết nối (giả lập) / pin cạn. Gọi cả khi st = null (sau Stop).
+    function renderChrome() {
+      $('sim-idle-overlay').hidden = !!st;
+      $('sim-link-banner').hidden = !st || !linkDown;
+      $('sim-cut-banner').hidden = !st || linkDown || !st.battCut;
     }
+
+    // --- Ô cảm biến (giá trị từ telemetry; chỉ textContent/style) ---
+    function renderSensors(t) {
+      const c = st.config;
+      const tag = SimView.soilTag(t, c);
+      $('sim-soil-val').textContent = t.soil_percent;
+      $('sim-soil-val').parentElement.dataset.tone = t.soil_dry_flag ? 'warn' : '';
+      $('sim-soil-tag').hidden = false;
+      $('sim-soil-tag').textContent = tag.text;
+      $('sim-soil-tag').dataset.tone = tag.tone;
+      $('sim-soil-marker').style.left = t.soil_percent + '%';
+      $('sim-band-dry').style.width = c.soil_on_pct + '%';
+      $('sim-band-ok').style.width = Math.max(0, c.soil_off_pct - c.soil_on_pct) + '%';
+      $('sim-thr-on-lbl').textContent = c.soil_on_pct;
+      $('sim-thr-off-lbl').textContent = c.soil_off_pct;
+      const night = t.light_lux < c.lux_on;
+      $('sim-ico-sun').hidden = night;
+      $('sim-ico-moon').hidden = !night;
+      $('sim-lux-val').textContent = t.light_lux;
+      $('sim-lux-cap').textContent = `${night ? 'Ban đêm' : 'Ban ngày'} · đèn ${t.light_on ? 'PWM ' + t.light_pwm : 'tắt'}`;
+      const battTone = t.batt_cut ? 'bad' : t.low_batt ? 'warn' : '';
+      $('sim-batt-val').textContent = t.battery_percent;
+      $('sim-batt-val').parentElement.dataset.tone = battTone;
+      $('sim-batt-bar').style.width = t.battery_percent + '%';
+      $('sim-batt-bar').dataset.tone = battTone;
+      $('sim-batt-cap').textContent = `${t.battery_voltage_v} V${t.batt_cut ? ' · đã ngắt tải' : ''}`;
+      $('sim-temp-val').textContent = t.temperature_c;
+      $('sim-hum-val').textContent = t.humidity_percent;
+      $('sim-press-val').textContent = t.pressure_hpa;
+      $('sim-water-val').textContent = t.water_ok ? 'Đủ nước' : 'Hết nước';
+      $('sim-water-val').dataset.tone = t.water_ok ? '' : 'bad';
+    }
+
+    // --- Cảnh SVG: SimView tính giá trị, ở đây chỉ setAttribute/textContent (message từ broker không bao giờ thành HTML) ---
     function renderScene(t) {
-      const night = t.light_lux < st.config.lux_on;
-      $('sv-sky').setAttribute('fill', night ? '#1e293b' : '#e0f2fe');
-      $('sv-sun').style.display = night ? 'none' : '';
-      $('sv-moon').style.display = night ? '' : 'none';
-      $('sv-lux').textContent = `${t.light_lux} lux`;
-      $('sv-lux').setAttribute('fill', night ? '#cbd5e1' : '#475569');
-      $('sv-bulb').setAttribute('fill', t.light_on ? '#fde047' : '#64748b');
-      $('sv-glow').setAttribute('opacity', t.light_on ? (0.12 + 0.4 * t.light_pwm / 255).toFixed(2) : '0');
-      $('sv-pwm').textContent = t.light_on ? `PWM ${t.light_pwm}` : '';
-      $('sv-soil').setAttribute('fill', soilColor(t.soil_percent));
-      $('sv-soil-txt').textContent = `đất ${t.soil_percent}%`;
-      $('sv-leaves').setAttribute('fill', t.soil_dry_flag ? '#a3a33a' : '#4ade80'); // lá héo khi đất khô
-      $('sv-water').setAttribute('height', t.water_ok ? '50' : '4');
-      $('sv-water').setAttribute('y', t.water_ok ? '124' : '170');
-      $('sv-tank-txt').textContent = t.water_ok ? 'bồn OK' : 'HẾT NƯỚC';
-      $('sv-tank-txt').setAttribute('fill', !t.water_ok ? '#dc2626' : night ? '#93c5fd' : '#1d4ed8');
-      $('sv-pump').setAttribute('fill', t.pump_on ? '#2563eb' : '#475569');
-      $('sv-pump-txt').textContent = t.pump_on ? 'ON' : 'OFF';
-      $('sv-drops').style.display = t.pump_on && t.water_ok ? '' : 'none';
-      $('sv-batt').setAttribute('width', String(Math.max(1, Math.round(34 * t.battery_percent / 100))));
-      $('sv-batt').setAttribute('fill', t.batt_cut ? '#dc2626' : t.low_batt ? '#f59e0b' : '#22c55e');
-      $('sv-batt-txt').textContent = t.batt_cut ? `CẠN ${t.battery_voltage_v}V` : `pin ${t.battery_percent}%`;
-      $('sv-batt-txt').setAttribute('fill', night ? '#cbd5e1' : '#334155'); // đọc được trên nền trời đêm
-      $('sv-tft').textContent = st.message ? st.message.slice(0, 22) : (linkDown ? '-- offline --' : 'Xmini SIM');
-      $('sim-cut-banner').style.display = t.batt_cut ? 'block' : 'none';
+      const m = SimView.sceneModel(t, { luxOn: st.config.lux_on, message: st.message, offline: linkDown });
+      const set = (id, name, value) => $(id).setAttribute(name, String(value));
+      set('sc-svg', 'aria-label', m.ariaLabel);
+      set('sc-sky', 'fill', m.skyFill);
+      set('sc-day', 'opacity', m.dayOpacity);
+      set('sc-night', 'opacity', m.nightOpacity);
+      set('sc-tint', 'opacity', m.tint);
+      set('sc-hill-far', 'fill', m.hillFar);
+      set('sc-hill-near', 'fill', m.hillNear);
+      set('sc-water', 'y', m.waterY);
+      set('sc-water', 'height', m.waterH);
+      set('sc-water-top', 'y', m.waterY);
+      set('sc-pump-band', 'fill', m.pumpBand);
+      set('sc-pump-led', 'fill', m.pumpLed);
+      set('sc-flow', 'opacity', m.flowOpacity);
+      set('sc-drops', 'opacity', m.flowOpacity);
+      ['sc-soil', 'sc-soil-trunk', 'sc-soil-probe'].forEach(id => set(id, 'fill', m.soilFill));
+      set('sc-leaf-dark', 'fill', m.leafDark);
+      set('sc-leaf-mid', 'fill', m.leafMid);
+      set('sc-leaf-light', 'fill', m.leafLight);
+      set('sc-fruits', 'opacity', m.fruitOpacity);
+      set('sc-canopy', 'transform', m.droop);
+      set('sc-fallen', 'opacity', m.fallenOpacity);
+      set('sc-led', 'fill', m.ledStrip);
+      set('sc-glow', 'opacity', m.glowOpacity);
+      set('sc-cone', 'opacity', m.coneOpacity);
+      set('sc-screen', 'fill', m.screenBg);
+      set('sc-tft', 'fill', m.screenFg);
+      m.tft.forEach((line, i) => { $('sc-tft' + (i + 1)).textContent = line; });
+      set('sc-mqtt-led', 'fill', m.ledColor);
+      $('sc-mqtt-led').classList.toggle('sc-blink', m.ledBlink);
+      set('sc-batt', 'width', m.battW);
+      set('sc-batt', 'fill', m.battColor);
+      for (const [key, label] of Object.entries(m.labels)) {
+        $('sc-lbl-' + key).textContent = label.text;
+        set('sc-lbl-' + key, 'fill', label.ink);
+      }
     }
 
     // --- Nút kịch bản ---
     function onScenario(name, label) {
-      if (!st) return showError('Bấm Start trước.');
+      if (!st) return showError('Bấm Khởi động trước.');
       if (name === 'link-down') {
         if (linkDown) return;
         linkDown = true;
         disconnectMqtt();
-        setBadge('📴 mất kết nối (giả lập) — server báo offline sau ~240s', '#fca5a5');
+        setBadge('mất kết nối (giả lập) — server báo offline sau ~240s', '#fca5a5');
       } else if (name === 'link-up') {
         if (!linkDown) return;
         linkDown = false;
@@ -4314,9 +4887,30 @@ node --test "tests-js/*.test.mjs"</pre>
       }
       render();
     }
-    $('sim-scenarios').addEventListener('click', e => {
+    // Nghe trên cả tab: nút kịch bản nằm ở hàng Kịch bản và trong băng đè lên cảnh (Sạc đầy / Kết nối lại).
+    $('sim-device').addEventListener('click', e => {
       const b = e.target.closest('[data-scenario]');
-      if (b) onScenario(b.dataset.scenario, b.textContent.trim());
+      if (b) onScenario(b.dataset.scenario, b.dataset.label || b.textContent.trim());
+    });
+
+    // --- Panel Hướng dẫn / Cài đặt MQTT (ẩn mặc định) ---
+    const PANELS = { guide: ['sim-guide-btn', 'sim-guide'], mqtt: ['sim-mqtt-btn', 'sim-mqtt-panel'] };
+    function setPanel(name, open) {
+      const [btnId, panelId] = PANELS[name];
+      $(panelId).hidden = !open;
+      $(btnId).setAttribute('aria-expanded', String(open));
+    }
+    Object.entries(PANELS).forEach(([name, [btnId, panelId]]) =>
+      $(btnId).addEventListener('click', () => setPanel(name, $(panelId).hidden)));
+    $('sim-device').addEventListener('click', e => {
+      const b = e.target.closest('[data-panel-close]');
+      if (b) setPanel(b.dataset.panelClose, false);
+    });
+    $('sim-idle-start').addEventListener('click', () => start());
+    // Checklist test chỉ tick trong phiên (không lưu) — đếm số mục đã kiểm.
+    $('sim-checks').addEventListener('change', () => {
+      const boxes = [...$('sim-checks').querySelectorAll('input[type=checkbox]')];
+      $('sim-checks-count').textContent = `${boxes.filter(b => b.checked).length}/${boxes.length} đã kiểm`;
     });
 
     // --- Nút "Điều khiển như App": gọi API server thật (lệnh đi server -> MQTT -> thiết bị ảo) ---
@@ -4329,7 +4923,7 @@ node --test "tests-js/*.test.mjs"</pre>
       'auto-off':  [id => `/api/control/${id}`, { mode: 'manual' }],
     };
     async function onApp(action, out) {
-      if (!st) return showError('Bấm Start trước.');
+      if (!st) return showError('Bấm Khởi động trước.');
       const [path, body] = APP_ACTIONS[action];
       out.textContent = '… đang gọi server';
       out.style.color = '#93c5fd';
@@ -4364,11 +4958,11 @@ node --test "tests-js/*.test.mjs"</pre>
     }
     $('sim-thr-default').addEventListener('click', () => {
       thrInputs().forEach(i => { i.value = Sim.DEFAULT_CONFIG[i.dataset.key]; i.classList.add('dirty'); });
-      $('sim-thr-status').textContent = 'đã điền mặc định — bấm 💾 Lưu ngưỡng để gửi';
+      $('sim-thr-status').textContent = 'đã điền mặc định — bấm Lưu ngưỡng để gửi';
       $('sim-thr-status').style.color = '#fbbf24';
     });
     $('sim-thr-save').addEventListener('click', async () => {
-      if (!st) return showError('Bấm Start trước.');
+      if (!st) return showError('Bấm Khởi động trước.');
       const out = $('sim-thr-status');
       const values = Object.fromEntries(thrInputs().map(i => [i.dataset.key, i.value]));
       const diff = Sim.configDiff(st.config, values);
@@ -4501,7 +5095,7 @@ node --test "tests-js/*.test.mjs"</pre>
     $('sim-notify-forward').addEventListener('change', async () => {
       const box = $('sim-notify-forward'), out = $('sim-notify-fwd-status');
       const want = box.checked;
-      if (!st) { box.checked = !want; return showError('Bấm Start trước.'); }
+      if (!st) { box.checked = !want; return showError('Bấm Khởi động trước.'); }
       out.textContent = '… đang lưu';
       out.style.color = '#93c5fd';
       try {
@@ -4526,7 +5120,7 @@ node --test "tests-js/*.test.mjs"</pre>
       if (!ID_RE.test(id)) return showError('Device ID phải bắt đầu bằng SIM_ và chỉ gồm chữ, số, _ hoặc - (vd SIM_Zone1).');
       if (!window.plantTester || !window.plantTester.cfg().token) return showError('Đăng nhập ở tab "Kết nối" trước (cần host + token của server).');
       if (!$('sim-mqtt-host').value.trim() || !$('sim-mqtt-user').value.trim() || !$('sim-mqtt-pass').value) {
-        $('sim-mqtt-host').closest('details').open = true;
+        setPanel('mqtt', true);
         return showError('Nhập MQTT host / user / password của credential giả lập.');
       }
       if (!window.mqtt) return showError('Không tải được thư viện mqtt.js (cần internet để lấy từ CDN).');
@@ -4568,6 +5162,7 @@ node --test "tests-js/*.test.mjs"</pre>
       $('sim-start').disabled = false;
       $('sim-stop').disabled = true;
       $('sim-id').disabled = false;
+      renderChrome(); // hiện lại lớp "Thiết bị ảo chưa chạy", ẩn các băng
     }
 
     $('sim-start').addEventListener('click', start);
