@@ -1,0 +1,1026 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Thiết bị ảo — Demo Dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#0b1322}
+a{color:#34d399}a:hover{color:#6ee7b7}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0b1322; font-family: 'Be Vietnam Pro', Inter, system-ui, sans-serif; color: #e5edf7">
+<div style="max-width: 1360px; margin: 0 auto; padding: 32px clamp(16px, 3vw, 40px) 56px; display: flex; flex-direction: column; gap: 20px">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px">
+    <div style="flex: 999 1 520px; min-width: 0">
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #34d399">Demo Dashboard · Giả lập</div>
+      <h1 style="margin: 6px 0 8px; font-size: 30px; line-height: 38px; font-weight: 700; color: #f8fafc">Thiết bị ảo</h1>
+      <p style="margin: 0; max-width: 780px; font-size: 14px; line-height: 22px; color: #a3b1c4">Trang này chính là một ESP32 giả lập: nối HiveMQ qua WebSocket, gửi telemetry lên <code style="font-family: 'JetBrains Mono', monospace; font-size: 12.5px; padding: 1px 6px; border-radius: 5px; background: #16223a; color: #a7f3d0">xmini-sim/{id}/sensor_data</code> mỗi 10 giây và nhận lệnh trên <code style="font-family: 'JetBrains Mono', monospace; font-size: 12.5px; padding: 1px 6px; border-radius: 5px; background: #16223a; color: #a7f3d0">xmini-sim/{id}/control</code>. ESP32 thật nghe <code style="font-family: 'JetBrains Mono', monospace; font-size: 12.5px; padding: 1px 6px; border-radius: 5px; background: #16223a; color: #a7f3d0">xmini/control</code> nên không bao giờ nhận lệnh của thiết bị ảo.</p>
+    </div>
+    <div style="flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end">
+      <button type="button" aria-expanded="{{ showGuide }}" onClick="{{ toggleGuide }}" style="display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid {{ guideBorder }}; background: {{ guideBg }}; color: #e5edf7; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"></path><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"></path></svg>
+        Hướng dẫn
+      </button>
+      <button type="button" aria-expanded="{{ showMqtt }}" onClick="{{ toggleMqtt }}" style="display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid {{ mqttBorder }}; background: {{ mqttBg }}; color: #e5edf7; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"></path><circle cx="15" cy="6" r="2"></circle><circle cx="9" cy="12" r="2"></circle><circle cx="17" cy="18" r="2"></circle></svg>
+        Cài đặt MQTT
+      </button>
+    </div>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; padding: 12px 16px; border-radius: 12px; background: #0f1a2c; border: 1px solid #1c2940; font-size: 13px; line-height: 20px; color: #b6c2d3">
+    <span style="font-weight: 600; color: #e5edf7">Trước khi chạy</span>
+    <span style="display: inline-flex; align-items: center; gap: 7px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg>Đã đăng nhập ở tab Kết nối</span>
+    <span style="display: inline-flex; align-items: center; gap: 7px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="5.5"></circle><path d="m21 2-9.6 9.6"></path><path d="m15.5 7.5 3 3L22 7l-3-3"></path></svg>Credential HiveMQ riêng cho giả lập</span>
+    <span style="display: inline-flex; align-items: center; gap: 7px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>Giữ tab này hiển thị khi demo — tab ẩn bị giãn nhịp gửi</span>
+  </div>
+
+  <sc-if value="{{ showGuide }}" hint-placeholder-val="{{ false }}">
+    <section style="background: #111b2d; border: 1px solid #1f2c44; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"></path><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"></path></svg>
+        <h2 style="margin: 0; font-size: 17px; font-weight: 600; color: #f1f5f9">Hướng dẫn chạy server &amp; test demo</h2>
+        <button type="button" onClick="{{ toggleGuide }}" aria-label="Đóng hướng dẫn" style="margin-left: auto; width: 36px; height: 36px; border-radius: 9px; border: 1px solid #263552; background: #0f1828; color: #94a3b8; display: flex; align-items: center; justify-content: center; cursor: pointer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+        <div style="flex: 1 1 340px; min-width: 0; background: #0d1626; border: 1px solid #1c2940; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+          <h3 style="margin: 0; font-size: 14px; font-weight: 600; color: #e5edf7">Bắt đầu nhanh</h3>
+          <sc-for list="{{ quickSteps }}" as="item" hint-placeholder-count="5">
+            <div style="display: flex; gap: 12px">
+              <span style="width: 26px; height: 26px; flex: none; border-radius: 50%; background: rgba(52,211,153,0.14); color: #6ee7b7; font-size: 12.5px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{ item.n }}</span>
+              <div style="min-width: 0; display: flex; flex-direction: column; gap: 4px">
+                <div style="font-size: 13.5px; font-weight: 600; line-height: 20px; color: #f1f5f9">{{ item.title }}</div>
+                <div style="font-size: 12.5px; line-height: 19px; color: #a8b5c7">{{ item.detail }}</div>
+              </div>
+            </div>
+          </sc-for>
+          <div style="position: relative; background: #070d18; border: 1px solid #1c2940; border-radius: 10px; padding: 12px 70px 12px 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 18px; color: #cbd5e1; white-space: pre-wrap; word-break: break-all">dotnet run --project PlantTreeIoTServer --launch-profile http<button type="button" onClick="{{ copyRun }}" style="position: absolute; top: 8px; right: 8px; height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid #263552; background: #111b2d; color: #94a3b8; font-family: 'Be Vietnam Pro', sans-serif; font-size: 12px; cursor: pointer">{{ copyRunLabel }}</button></div>
+        </div>
+
+        <div style="flex: 1 1 380px; min-width: 0; background: #0d1626; border: 1px solid #1c2940; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; align-items: baseline; gap: 8px">
+            <h3 style="margin: 0; font-size: 14px; font-weight: 600; color: #e5edf7">Checklist test</h3>
+            <span style="margin-left: auto; font-size: 12px; color: #8b9ab0">{{ checksDone }}</span>
+          </div>
+          <div style="max-height: 460px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 4px">
+            <sc-for list="{{ checks }}" as="item" hint-placeholder-count="6">
+              <label style="display: flex; gap: 10px; align-items: flex-start; padding: 8px; border-radius: 8px; background: {{ item.rowBg }}; cursor: pointer">
+                <input type="checkbox" checked="{{ item.done }}" onChange="{{ item.toggle }}" style="width: 16px; height: 16px; margin: 2px 0 0; flex: none; accent-color: #10b981">
+                <span style="min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                  <span style="font-size: 13px; font-weight: 600; line-height: 19px; color: {{ item.titleFg }}">{{ item.n }}. {{ item.action }}</span>
+                  <span style="font-size: 12px; line-height: 18px; color: #8b9ab0">{{ item.expect }}</span>
+                </span>
+              </label>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="flex: 1 1 340px; min-width: 0; background: #0d1626; border: 1px solid #1c2940; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+          <h3 style="margin: 0 0 6px; font-size: 14px; font-weight: 600; color: #e5edf7">Sự cố thường gặp</h3>
+          <sc-for list="{{ issues }}" as="item" hint-placeholder-count="6">
+            <div style="border-bottom: 1px solid #1c2940">
+              <button type="button" aria-expanded="{{ item.open }}" onClick="{{ item.toggle }}" style="width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 2px; border: 0; background: transparent; color: #dbe4f0; font: inherit; font-size: 13px; font-weight: 500; line-height: 19px; text-align: left; cursor: pointer">
+                <span style="flex: 1; min-width: 0">{{ item.symptom }}</span>
+                <span style="color: #64748b; font-size: 16px; line-height: 16px">{{ item.mark }}</span>
+              </button>
+              <sc-if value="{{ item.open }}" hint-placeholder-val="{{ false }}">
+                <div style="padding: 0 2px 10px; font-size: 12.5px; line-height: 19px; color: #a8b5c7">{{ item.fix }}</div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 12px">
+        <div style="flex: 999 1 420px; display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.3); font-size: 12.5px; line-height: 19px; color: #e7d8b0">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
+          <span>Server local nối HiveMQ thật và nghe cả <b>xmini/…</b>: nếu ESP32 thật đang cắm điện, server local có thể tự tưới cho nó. Rút điện ESP32 nếu không muốn.</span>
+        </div>
+        <div style="flex: 1 1 360px; position: relative; background: #070d18; border: 1px solid #1c2940; border-radius: 12px; padding: 10px 70px 10px 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 18px; color: #cbd5e1; word-break: break-all"><div>dotnet test PlantTreeIoTServer.Tests/PlantTreeIoTServer.Tests.csproj</div><div>node --test "tests-js/*.test.mjs"</div><button type="button" onClick="{{ copyTest }}" style="position: absolute; top: 8px; right: 8px; height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid #263552; background: #111b2d; color: #94a3b8; font-family: 'Be Vietnam Pro', sans-serif; font-size: 12px; cursor: pointer">{{ copyTestLabel }}</button></div>
+      </div>
+    </section>
+  </sc-if>
+
+  <section style="background: #111b2d; border: 1px solid #1f2c44; border-radius: 16px; padding: 16px 20px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px">
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: #94a3b8">Device ID
+        <input value="{{ deviceId }}" onChange="{{ onDeviceId }}" disabled="{{ running }}" style="width: 170px; height: 40px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid #263552; background: #0a111e; color: #f1f5f9; font-family: 'JetBrains Mono', monospace; font-size: 13px; opacity: {{ fieldOpacity }}">
+      </label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: #94a3b8">Tên
+        <input value="{{ deviceName }}" onChange="{{ onDeviceName }}" disabled="{{ running }}" style="width: 220px; height: 40px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid #263552; background: #0a111e; color: #f1f5f9; font: inherit; font-size: 13.5px; opacity: {{ fieldOpacity }}">
+      </label>
+      <div style="display: flex; gap: 8px">
+        <button type="button" onClick="{{ start }}" disabled="{{ running }}" style="display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 10px; border: 0; background: #10b981; color: #04241a; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; opacity: {{ startOpacity }}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"></path></svg>
+          Khởi động
+        </button>
+        <button type="button" onClick="{{ stop }}" disabled="{{ stopped }}" style="display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #2a3a57; background: #16223a; color: #e5edf7; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; opacity: {{ stopOpacity }}">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"></rect></svg>
+          Dừng
+        </button>
+      </div>
+      <div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+        <span style="display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: {{ statusBg }}; color: {{ statusFg }}"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{ statusDot }}"></span>{{ statusLabel }}</span>
+        <span style="display: inline-flex; align-items: center; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: {{ modeBg }}; color: {{ modeFg }}">Chế độ {{ modeLabel }}</span>
+        <div style="display: flex; flex-direction: column; gap: 5px; width: 170px">
+          <span style="font-size: 11.5px; line-height: 14px; color: #8b9ab0">{{ telLabel }}</span>
+          <div style="height: 4px; border-radius: 2px; background: #1c2940; overflow: hidden"><div style="height: 4px; width: {{ telPos }}; background: #34d399"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <sc-if value="{{ showMqtt }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; padding-top: 16px; border-top: 1px solid #1f2c44">
+        <div style="flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px">
+          <span style="font-size: 14px; font-weight: 600; color: #e5edf7">MQTT (HiveMQ WebSocket)</span>
+          <span style="font-size: 12.5px; color: #8b9ab0">Lưu trong trình duyệt, không ghi vào file. Sai mật khẩu → badge báo “MQTT từ chối đăng nhập”, trang tự thử lại mỗi 5 giây.</span>
+        </div>
+        <label style="flex: 1 1 340px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: #94a3b8">Host
+          <input placeholder="wss://&lt;cluster&gt;.hivemq.cloud:8884/mqtt" style="height: 40px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid #263552; background: #0a111e; color: #f1f5f9; font-family: 'JetBrains Mono', monospace; font-size: 13px">
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: #94a3b8">User
+          <input placeholder="planttree-sim" style="width: 180px; height: 40px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid #263552; background: #0a111e; color: #f1f5f9; font-family: 'JetBrains Mono', monospace; font-size: 13px">
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 500; color: #94a3b8">Password
+          <input type="password" placeholder="••••••••" style="width: 180px; height: 40px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid #263552; background: #0a111e; color: #f1f5f9; font: inherit; font-size: 13px">
+        </label>
+      </div>
+    </sc-if>
+  </section>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch">
+    <section style="flex: 999 1 720px; min-width: 0; background: #111b2d; border: 1px solid #1f2c44; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+      <div style="position: relative; border-radius: 12px; overflow: hidden; border: 1px solid #1f2c44; background: #0d1626">
+        <dc-import name="Scene" night="{{ night }}" soil="{{ soil }}" pump="{{ pump }}" light="{{ light }}" pwm="{{ pwm }}" water-ok="{{ waterOk }}" battery="{{ battery }}" batt-cut="{{ battCut }}" online="{{ sceneOnline }}" mode="{{ mode }}" device-id="{{ deviceId }}" animate="{{ yes }}" hint-size="100%,620px"></dc-import>
+
+        <sc-if value="{{ showCutBanner }}" hint-placeholder-val="{{ false }}">
+          <div style="position: absolute; left: 12px; right: 12px; top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 10px 12px 10px 14px; border-radius: 12px; background: rgba(60,10,10,0.94); border: 1px solid rgba(248,113,113,0.5); font-size: 13px; line-height: 19px; color: #fecaca">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"></path></svg>
+            <span style="flex: 1 1 260px"><b style="color: #ffffff">Pin cạn — đã ngắt tải.</b> Lệnh bật bơm/đèn sẽ bị bỏ qua cho tới khi sạc.</span>
+            <button type="button" onClick="{{ scBattFull }}" style="height: 34px; padding: 0 14px; border-radius: 9px; border: 0; background: #fecaca; color: #450a0a; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Sạc đầy</button>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ showLinkBanner }}" hint-placeholder-val="{{ false }}">
+          <div style="position: absolute; left: 12px; right: 12px; top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 10px 12px 10px 14px; border-radius: 12px; background: rgba(51,34,4,0.94); border: 1px solid rgba(251,191,36,0.5); font-size: 13px; line-height: 19px; color: #fde68a">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M2 8.8a15 15 0 0 1 20 0"></path><path d="M12 20h.01"></path><path d="M2 2l20 20"></path></svg>
+            <span style="flex: 1 1 260px"><b style="color: #ffffff">Mất kết nối MQTT.</b> Thiết bị ngừng gửi telemetry — server báo offline sau ~240 giây.</span>
+            <button type="button" onClick="{{ scLinkUp }}" style="height: 34px; padding: 0 14px; border-radius: 9px; border: 0; background: #fde68a; color: #3a2503; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Kết nối lại</button>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ stopped }}" hint-placeholder-val="{{ false }}">
+          <div style="position: absolute; inset: 0; background: rgba(7,13,24,0.74); display: flex; align-items: center; justify-content: center; padding: 16px">
+            <div style="max-width: 360px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px; border-radius: 16px; background: #111b2d; border: 1px solid #263552">
+              <div style="font-size: 17px; font-weight: 600; color: #f1f5f9">Thiết bị ảo chưa chạy</div>
+              <div style="font-size: 13px; line-height: 20px; color: #a8b5c7">Bấm Khởi động để nối MQTT, gửi config rồi telemetry mỗi 10 giây.</div>
+              <button type="button" onClick="{{ start }}" style="display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border-radius: 10px; border: 0; background: #10b981; color: #04241a; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"></path></svg>
+                Khởi động
+              </button>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+
+      <div style="display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px">
+        <h2 style="margin: 0; font-size: 15px; font-weight: 600; color: #f1f5f9">Kịch bản</h2>
+        <span style="font-size: 12.5px; color: #8b9ab0">Ép giá trị rồi gửi telemetry ngay</span>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 5px 5px 12px; border-radius: 12px; background: #0d1626; border: 1px solid #1c2940">
+          <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8b9ab0; margin-right: 4px">Đất</span>
+          <button type="button" onClick="{{ scDry }}" style="display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px; border-radius: 8px; border: 1px solid #263552; background: #111b2d; color: #dbe4f0; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20v-7"></path><path d="M12 13c0-3.3-2.7-6-6-6H4v1c0 3.3 2.7 5 6 5h2z"></path><path d="M7 20h10"></path></svg>Đất khô</button>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 5px 5px 12px; border-radius: 12px; background: #0d1626; border: 1px solid #1c2940">
+          <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8b9ab0; margin-right: 4px">Nước</span>
+          <button type="button" onClick="{{ scWaterEmpty }}" style="display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px; border-radius: 8px; border: 1px solid #263552; background: #111b2d; color: #dbe4f0; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5S12.5 5 12 2.5C11.5 5 10 7.4 8 9s-3 3.5-3 5.5a7 7 0 0 0 7 7z"></path><path d="M3 3l18 18"></path></svg>Hết nước</button>
+          <button type="button" onClick="{{ scWaterRefill }}" style="display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px; border-radius: 8px; border: 1px solid #263552; background: #111b2d; color: #dbe4f0; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5S12.5 5 12 2.5C11.5 5 10 7.4 8 9s-3 3.5-3 5.5a7 7 0 0 0 7 7z"></path></svg>Đổ nước</button>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 5px 5px 12px; border-radius: 12px; background: #0d1626; border: 1px solid #1c2940">
+          <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8b9ab0; margin-right: 4px">Pin</span>
+          <button type="button" onClick="{{ scBattLow }}" style="display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px; border-radius: 8px; border: 1px solid #263552; background: #111b2d; color: #dbe4f0; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="17" height="10" rx="2"></rect><path d="M22 11v2"></path><path d="M6 10v4"></path></svg>Pin yếu</button>
+          <button type="button" onClick="{{ scBattCut }}" style="display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px; border-radius: 8px; border: 1px solid #263552; background: #111b2d; color: #dbe4f0; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2v5M15 2v5"></path><path d="M6 7h12v4a6 6 0 0 1-12 0z"></path><path d="M12 17v5"></path></svg>Pin cạn</button>
+          <button type="button" onClick="{{ scBattFull }}" style="display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px; border-radius: 8px; border: 1px solid #263552; background: #111b2d; color: #dbe4f0; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="17" height="10" rx="2"></rect><path d="M22 11v2"></path><path d="m11.5 9-2 3h3l-2 3"></path></svg>Sạc đầy</button>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 5px 5px 12px; border-radius: 12px; background: #0d1626; border: 1px solid #1c2940">
+          <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8b9ab0; margin-right: 4px">Thời gian</span>
+          <button type="button" onClick="{{ scNight }}" style="display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px; border-radius: 8px; border: 1px solid #263552; background: #111b2d; color: #dbe4f0; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a5b4fc" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg>Ban đêm</button>
+          <button type="button" onClick="{{ scDay }}" style="display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px; border-radius: 8px; border: 1px solid #263552; background: #111b2d; color: #dbe4f0; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>Ban ngày</button>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 5px 5px 12px; border-radius: 12px; background: #0d1626; border: 1px solid #1c2940">
+          <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8b9ab0; margin-right: 4px">Kết nối</span>
+          <button type="button" onClick="{{ scLinkDown }}" style="display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px; border-radius: 8px; border: 1px solid #263552; background: #111b2d; color: #dbe4f0; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M2 8.8a15 15 0 0 1 20 0"></path><path d="M12 20h.01"></path><path d="M2 2l20 20"></path></svg>Mất kết nối</button>
+          <button type="button" onClick="{{ scLinkUp }}" style="display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px; border-radius: 8px; border: 1px solid #263552; background: #111b2d; color: #dbe4f0; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0"></path><path d="M8.5 16a5 5 0 0 1 7 0"></path><path d="M2 8.8a15 15 0 0 1 20 0"></path><path d="M12 20h.01"></path></svg>Kết nối lại</button>
+        </div>
+        <button type="button" onClick="{{ scReset }}" style="display: inline-flex; align-items: center; gap: 6px; height: 46px; padding: 0 14px; border-radius: 12px; border: 1px dashed #2a3a57; background: transparent; color: #a8b5c7; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"></path><path d="M3 3v5h5"></path></svg>Reset</button>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 2px">
+        <h2 style="margin: 0; font-size: 15px; font-weight: 600; color: #f1f5f9">Điều khiển như App</h2>
+        <span style="font-size: 12.5px; color: #8b9ab0">/api/control → MQTT → thiết bị ảo</span>
+        <div role="group" aria-label="Chế độ" style="margin-left: auto; display: inline-flex; padding: 3px; background: #0a111e; border: 1px solid #1c2940; border-radius: 10px">
+          <button type="button" aria-pressed="{{ isAuto }}" onClick="{{ setAuto }}" style="height: 30px; padding: 0 12px; border: 0; border-radius: 7px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; background: {{ autoBg }}; color: {{ autoFg }}">Tự động</button>
+          <button type="button" aria-pressed="{{ isManual }}" onClick="{{ setManual }}" style="height: 30px; padding: 0 12px; border: 0; border-radius: 7px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; background: {{ manualBg }}; color: {{ manualFg }}">Thủ công</button>
+        </div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 5px 5px 12px; border-radius: 12px; background: #0d1626; border: 1px solid #1c2940">
+          <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8b9ab0">Bơm</span>
+          <span style="display: inline-flex; align-items: center; gap: 5px; min-width: 74px; margin-right: 2px; font-size: 12px; color: {{ pumpShortFg }}"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{ pumpDot }}"></span>{{ pumpShort }}</span>
+          <button type="button" onClick="{{ pumpOn }}" style="height: 34px; padding: 0 14px; border-radius: 8px; border: 0; background: #10b981; color: #04241a; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Tưới</button>
+          <button type="button" onClick="{{ pumpOff }}" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid #263552; background: #111b2d; color: #dbe4f0; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer">Tắt</button>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 5px 5px 12px; border-radius: 12px; background: #0d1626; border: 1px solid #1c2940">
+          <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8b9ab0">Đèn</span>
+          <span style="display: inline-flex; align-items: center; gap: 5px; min-width: 74px; margin-right: 2px; font-size: 12px; color: {{ lightShortFg }}"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{ lightDot }}"></span>{{ lightShort }}</span>
+          <button type="button" onClick="{{ lightOn }}" style="height: 34px; padding: 0 14px; border-radius: 8px; border: 0; background: #10b981; color: #04241a; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Bật</button>
+          <button type="button" onClick="{{ lightOff }}" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid #263552; background: #111b2d; color: #dbe4f0; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer">Tắt</button>
+        </div>
+        <span style="flex: 1 1 200px; min-width: 0; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; line-height: 16px; color: {{ callFg }}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ lastCall }}</span>
+      </div>
+    </section>
+
+    <section style="flex: 1 1 520px; min-width: 0; background: #070d18; border: 1px solid #1f2c44; border-radius: 16px; display: flex; flex-direction: column; overflow: hidden">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 14px 16px; border-bottom: 1px solid #16213a">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 17 6-6-6-6"></path><path d="M12 19h8"></path></svg>
+        <h2 style="margin: 0; font-size: 15px; font-weight: 600; color: #f1f5f9">Nhật ký MQTT</h2>
+        <code style="font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 2px 8px; border-radius: 6px; background: #111b2d; color: #a7f3d0">{{ topicFilter }}</code>
+        <span style="margin-left: auto; font-size: 12px; color: #8b9ab0">Bấm một dòng để xem payload</span>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 10px 16px; border-bottom: 1px solid #16213a">
+        <sc-for list="{{ legend }}" as="item" hint-placeholder-count="7">
+          <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: #94a3b8"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{ item.fg }}"></span>{{ item.label }}</span>
+        </sc-for>
+      </div>
+      <div style="flex: 1 1 0; min-height: 380px; overflow-y: auto; padding: 6px 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 18px">
+        <sc-for list="{{ logs }}" as="item" hint-placeholder-count="12">
+          <div>
+            <button type="button" onClick="{{ item.toggle }}" aria-expanded="{{ item.open }}" style="width: 100%; display: grid; grid-template-columns: 60px 100px minmax(0, 1fr); gap: 10px; align-items: center; padding: 6px 8px; border: 0; border-radius: 7px; background: {{ item.rowBg }}; color: #cbd5e1; font: inherit; text-align: left; cursor: pointer">
+              <span style="color: #64748b">{{ item.t }}</span>
+              <span style="justify-self: start; padding: 1px 8px; border-radius: 999px; font-size: 11px; background: {{ item.bg }}; color: {{ item.fg }}; white-space: nowrap">{{ item.label }}</span>
+              <span style="color: {{ item.textFg }}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ item.summary }}</span>
+            </button>
+            <sc-if value="{{ item.open }}" hint-placeholder-val="{{ false }}">
+              <div style="margin: 2px 8px 8px; border-radius: 8px; background: #0d1626; border: 1px solid #1c2940; overflow: hidden">
+                <div style="padding: 6px 12px; border-bottom: 1px solid #1c2940; font-size: 11px; color: #8b9ab0">{{ item.fullTopic }}</div>
+                <pre style="margin: 0; padding: 10px 12px; color: #cbd5e1; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; line-height: 17px; white-space: pre-wrap; word-break: break-all">{{ item.payload }}</pre>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+    <section style="flex: 999 1 640px; min-width: 0; background: #111b2d; border: 1px solid #1f2c44; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; align-items: baseline; gap: 10px">
+          <h2 style="margin: 0; font-size: 15px; font-weight: 600; color: #f1f5f9">Cảm biến</h2>
+          <span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #8b9ab0">{{ lastTelAt }}</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px">
+          <div style="flex: 2 1 380px; min-width: 0; background: #0d1626; border: 1px solid #1c2940; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+            <div style="display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 500; color: #94a3b8">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20v-7"></path><path d="M12 13c0-3.3-2.7-6-6-6H4v1c0 3.3 2.7 5 6 5h2z"></path><path d="M12 11c0-3.3 2.7-6 6-6h2v1c0 3.3-2.7 5-6 5h-2z"></path><path d="M7 20h10"></path></svg>
+              Độ ẩm đất
+              <span style="margin-left: auto; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: {{ soilTagBg }}; color: {{ soilTagFg }}">{{ soilTag }}</span>
+            </div>
+            <div style="font-size: 32px; font-weight: 700; line-height: 38px; color: {{ soilValueFg }}">{{ soil }}<span style="font-size: 16px; font-weight: 500; color: #94a3b8">%</span></div>
+            <div style="position: relative; height: 16px">
+              <div style="position: absolute; left: 0; right: 0; top: 6px; height: 4px; display: flex; gap: 2px">
+                <div style="width: {{ bandDry }}; background: #f59e0b; opacity: 0.6; border-radius: 2px"></div>
+                <div style="width: {{ bandOk }}; background: #34d399; opacity: 0.75; border-radius: 2px"></div>
+                <div style="flex: 1; background: #60a5fa; opacity: 0.6; border-radius: 2px"></div>
+              </div>
+              <div style="position: absolute; top: 0; left: {{ soilPos }}; width: 16px; height: 16px; margin-left: -8px; box-sizing: border-box; border-radius: 50%; background: #f1f5f9; border: 3px solid #0d1626"></div>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 11.5px; line-height: 16px; color: #8b9ab0"><span>Bật bơm &lt; {{ thrOn }}%</span><span>Tắt bơm &gt; {{ thrOff }}%</span></div>
+          </div>
+
+          <div style="background: #0d1626; border: 1px solid #1c2940; border-radius: 12px; padding: 13px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1 1 180px; min-width: 0">
+            <div style="display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 500; color: #94a3b8">
+              <sc-if value="{{ isDay }}" hint-placeholder-val="{{ true }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></sc-if>
+              <sc-if value="{{ night }}" hint-placeholder-val="{{ false }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a5b4fc" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg></sc-if>
+              Ánh sáng
+            </div>
+            <div style="font-size: 24px; font-weight: 700; line-height: 30px; color: #f1f5f9">{{ lux }}<span style="font-size: 14px; font-weight: 500; color: #94a3b8"> lux</span></div>
+            <div style="font-size: 11.5px; line-height: 16px; color: #8b9ab0">{{ luxCaption }}</div>
+          </div>
+
+          <div style="background: #0d1626; border: 1px solid #1c2940; border-radius: 12px; padding: 13px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1 1 180px; min-width: 0">
+            <div style="display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 500; color: #94a3b8">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="17" height="10" rx="2"></rect><path d="M22 11v2"></path><path d="M6 10v4"></path></svg>
+              Pin
+            </div>
+            <div style="font-size: 24px; font-weight: 700; line-height: 30px; color: {{ battValueFg }}">{{ battery }}<span style="font-size: 14px; font-weight: 500; color: #94a3b8">%</span></div>
+            <div style="height: 4px; border-radius: 2px; background: #1c2940; overflow: hidden"><div style="height: 4px; width: {{ battPos }}; background: {{ battBar }}"></div></div>
+            <div style="font-size: 11.5px; line-height: 16px; color: #8b9ab0">{{ voltLabel }}</div>
+          </div>
+
+          <div style="background: #0d1626; border: 1px solid #1c2940; border-radius: 12px; padding: 13px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1 1 180px; min-width: 0">
+            <div style="display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 500; color: #94a3b8">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 14.8V4a2 2 0 1 0-4 0v10.8a4 4 0 1 0 4 0z"></path></svg>
+              Nhiệt độ
+            </div>
+            <div style="font-size: 24px; font-weight: 700; line-height: 30px; color: #f1f5f9">{{ temp }}<span style="font-size: 14px; font-weight: 500; color: #94a3b8"> °C</span></div>
+            <div style="font-size: 11.5px; line-height: 16px; color: #8b9ab0">temperature_c</div>
+          </div>
+
+          <div style="background: #0d1626; border: 1px solid #1c2940; border-radius: 12px; padding: 13px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1 1 180px; min-width: 0">
+            <div style="display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 500; color: #94a3b8">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16.3c2.2 0 4-1.8 4-4 0-1.2-.6-2.2-1.7-3.2S7.5 6.8 7 5.3c-.4 1.5-1.2 2.9-2.3 3.8S3 11.1 3 12.3c0 2.2 1.8 4 4 4z"></path><path d="M12.6 6.6A11 11 0 0 0 14.2 3c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.9 6.9 0 0 1-11.7 5"></path></svg>
+              Độ ẩm không khí
+            </div>
+            <div style="font-size: 24px; font-weight: 700; line-height: 30px; color: #f1f5f9">{{ hum }}<span style="font-size: 14px; font-weight: 500; color: #94a3b8">%</span></div>
+            <div style="font-size: 11.5px; line-height: 16px; color: #8b9ab0">humidity_percent</div>
+          </div>
+
+          <div style="background: #0d1626; border: 1px solid #1c2940; border-radius: 12px; padding: 13px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1 1 180px; min-width: 0">
+            <div style="display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 500; color: #94a3b8">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c4a5fd" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14l4-4"></path><path d="M3.3 19a10 10 0 1 1 17.4 0"></path></svg>
+              Áp suất
+            </div>
+            <div style="font-size: 24px; font-weight: 700; line-height: 30px; color: #f1f5f9">1008<span style="font-size: 14px; font-weight: 500; color: #94a3b8"> hPa</span></div>
+            <div style="font-size: 11.5px; line-height: 16px; color: #8b9ab0">pressure_hpa</div>
+          </div>
+
+          <div style="background: #0d1626; border: 1px solid #1c2940; border-radius: 12px; padding: 13px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1 1 180px; min-width: 0">
+            <div style="display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 500; color: #94a3b8">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"></path><path d="M5 11c2.3-1 4.7 1 7 0s4.7-1 7 0"></path></svg>
+              Bồn nước
+            </div>
+            <div style="font-size: 24px; font-weight: 700; line-height: 30px; color: {{ waterValueFg }}">{{ waterValue }}</div>
+            <div style="font-size: 11.5px; line-height: 16px; color: #8b9ab0">water_ok · cảm biến phao</div>
+          </div>
+        </div>
+      </section>
+
+    <section style="flex: 1 1 380px; min-width: 0; background: #111b2d; border: 1px solid #1f2c44; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"></path></svg>
+        <h2 style="margin: 0; font-size: 15px; font-weight: 600; color: #f1f5f9">Thông báo</h2>
+        <span style="font-size: 12px; color: {{ notifyStateFg }}">{{ notifyState }}</span>
+        <button type="button" role="switch" aria-checked="{{ notifyOn }}" aria-label="Nghe thông báo" onClick="{{ toggleNotify }}" style="margin-left: auto; width: 46px; height: 28px; flex: none; border-radius: 999px; border: 0; padding: 4px; background: {{ switchBg }}; cursor: pointer; display: flex; justify-content: {{ switchJustify }}"><span style="width: 20px; height: 20px; border-radius: 50%; background: #ffffff; display: block"></span></button>
+      </div>
+      <label style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: #0d1626; border: 1px solid #1c2940; font-size: 13px; line-height: 19px; color: #cbd5e1; cursor: pointer">
+        <input type="checkbox" checked="{{ forward }}" onChange="{{ toggleForward }}" style="width: 16px; height: 16px; margin: 2px 0 0; flex: none; accent-color: #10b981">
+        <span>Gửi cả sang Notify thật <span style="color: #8b9ab0">— người dùng thật sẽ nhận</span><br><span style="font-size: 12px; color: {{ forwardFg }}">{{ forwardStatus }}</span></span>
+      </label>
+      <div style="max-height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px">
+        <sc-if value="{{ noNotes }}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 28px 16px; text-align: center; border-radius: 12px; border: 1px dashed #263552; font-size: 13px; line-height: 20px; color: #8b9ab0">Chưa có thông báo. Thử kịch bản Pin yếu, Hết nước hoặc Mất kết nối.</div>
+        </sc-if>
+        <sc-for list="{{ notes }}" as="item" hint-placeholder-count="3">
+          <div style="display: flex; gap: 12px; padding: 12px; border-radius: 12px; background: {{ item.bg }}; border: 1px solid {{ item.border }}">
+            <div style="width: 32px; height: 32px; flex: none; border-radius: 9px; display: flex; align-items: center; justify-content: center; background: {{ item.chipBg }}; color: {{ item.fg }}">
+              <sc-if value="{{ item.isCritical }}" hint-placeholder-val="{{ false }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 2h8.2L22 7.9v8.2L16.1 22H7.9L2 16.1V7.9z"></path><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg></sc-if>
+              <sc-if value="{{ item.isWarning }}" hint-placeholder-val="{{ true }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg></sc-if>
+              <sc-if value="{{ item.isInfo }}" hint-placeholder-val="{{ false }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></sc-if>
+            </div>
+            <div style="flex: 1; min-width: 0">
+              <div style="display: flex; gap: 8px; align-items: baseline">
+                <span style="font-size: 13.5px; font-weight: 600; line-height: 19px; color: #f1f5f9">{{ item.title }}</span>
+                <span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8b9ab0; white-space: nowrap">{{ item.t }}</span>
+              </div>
+              <div style="font-size: 12.5px; line-height: 18px; color: #a8b5c7; margin-top: 2px">{{ item.detail }}</div>
+              <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 16px; color: {{ item.fg }}; margin-top: 4px">{{ item.event }}</div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+
+  <section style="background: #111b2d; border: 1px solid #1f2c44; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px">
+      <div style="min-width: 0">
+        <h2 style="margin: 0; font-size: 15px; font-weight: 600; color: #f1f5f9">Chế độ tự động &amp; ngưỡng</h2>
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; line-height: 18px; color: #8b9ab0">PUT /api/control/{id}/config → MQTT → thiết bị ảo → ↑ config echo</div>
+      </div>
+      <span style="margin-left: auto; display: inline-flex; align-items: center; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: {{ modeBg }}; color: {{ modeFg }}">Chế độ {{ modeLabel }}</span>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px">
+      <div style="flex: 1 1 320px; min-width: 0; background: #0d1626; border: 1px solid #1c2940; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <div style="width: 34px; height: 34px; flex: none; border-radius: 9px; background: rgba(56,189,248,0.14); color: #38bdf8; display: flex; align-items: center; justify-content: center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5S12.5 5 12 2.5C11.5 5 10 7.4 8 9s-3 3.5-3 5.5a7 7 0 0 0 7 7z"></path></svg></div>
+          <div><div style="font-size: 14px; font-weight: 600; color: #f1f5f9">Tưới</div><div style="font-size: 12px; color: #8b9ab0">Server tự tưới theo các ngưỡng này</div></div>
+        </div>
+        <sc-for list="{{ waterFields }}" as="f" hint-placeholder-count="4">
+          <label style="display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 18px; color: #cbd5e1">
+            <span>{{ f.label }}</span>
+            <span style="display: inline-flex; align-items: center; flex: none; height: 36px; border-radius: 9px; border: 1px solid {{ f.border }}; background: #0a111e; overflow: hidden">
+              <input type="number" value="{{ f.value }}" onChange="{{ f.onChange }}" min="0" max="{{ f.max }}" style="width: 72px; height: 34px; box-sizing: border-box; border: 0; background: transparent; color: #f1f5f9; font-family: 'JetBrains Mono', monospace; font-size: 13px; text-align: right; padding: 0 8px">
+              <span style="min-width: 40px; height: 34px; box-sizing: border-box; padding: 0 10px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #8b9ab0; border-left: 1px solid #1c2940">{{ f.unit }}</span>
+            </span>
+          </label>
+        </sc-for>
+      </div>
+
+      <div style="flex: 1 1 320px; min-width: 0; background: #0d1626; border: 1px solid #1c2940; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <div style="width: 34px; height: 34px; flex: none; border-radius: 9px; background: rgba(251,191,36,0.14); color: #fbbf24; display: flex; align-items: center; justify-content: center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"></path><path d="M10 21h4"></path><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"></path></svg></div>
+          <div><div style="font-size: 14px; font-weight: 600; color: #f1f5f9">Đèn</div><div style="font-size: 12px; color: #8b9ab0">Server tự bật/tắt theo ánh sáng</div></div>
+        </div>
+        <sc-for list="{{ lightFields }}" as="f" hint-placeholder-count="3">
+          <label style="display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 18px; color: #cbd5e1">
+            <span>{{ f.label }}</span>
+            <span style="display: inline-flex; align-items: center; flex: none; height: 36px; border-radius: 9px; border: 1px solid {{ f.border }}; background: #0a111e; overflow: hidden">
+              <input type="number" value="{{ f.value }}" onChange="{{ f.onChange }}" min="0" max="{{ f.max }}" style="width: 72px; height: 34px; box-sizing: border-box; border: 0; background: transparent; color: #f1f5f9; font-family: 'JetBrains Mono', monospace; font-size: 13px; text-align: right; padding: 0 8px">
+              <span style="min-width: 40px; height: 34px; box-sizing: border-box; padding: 0 10px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #8b9ab0; border-left: 1px solid #1c2940">{{ f.unit }}</span>
+            </span>
+          </label>
+        </sc-for>
+      </div>
+
+      <div style="flex: 1 1 320px; min-width: 0; background: #0d1626; border: 1px solid #1c2940; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <div style="width: 34px; height: 34px; flex: none; border-radius: 9px; background: rgba(74,222,128,0.14); color: #4ade80; display: flex; align-items: center; justify-content: center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="17" height="10" rx="2"></rect><path d="M22 11v2"></path><path d="M6 10v4"></path></svg></div>
+          <div><div style="font-size: 14px; font-weight: 600; color: #f1f5f9">Pin</div><div style="font-size: 12px; color: #8b9ab0">Gửi thông báo khi pin yếu</div></div>
+        </div>
+        <sc-for list="{{ battFields }}" as="f" hint-placeholder-count="2">
+          <label style="display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 18px; color: #cbd5e1">
+            <span>{{ f.label }}</span>
+            <span style="display: inline-flex; align-items: center; flex: none; height: 36px; border-radius: 9px; border: 1px solid {{ f.border }}; background: #0a111e; overflow: hidden">
+              <input type="number" value="{{ f.value }}" onChange="{{ f.onChange }}" min="0" max="{{ f.max }}" style="width: 72px; height: 34px; box-sizing: border-box; border: 0; background: transparent; color: #f1f5f9; font-family: 'JetBrains Mono', monospace; font-size: 13px; text-align: right; padding: 0 8px">
+              <span style="min-width: 40px; height: 34px; box-sizing: border-box; padding: 0 10px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #8b9ab0; border-left: 1px solid #1c2940">{{ f.unit }}</span>
+            </span>
+          </label>
+        </sc-for>
+        <div style="margin-top: auto; font-size: 12px; line-height: 18px; color: #8b9ab0">Giá trị quá giới hạn bị kẹp khi lưu (vd PWM 999 → 255).</div>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+      <button type="button" onClick="{{ saveThr }}" style="display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 10px; border: 0; background: #10b981; color: #04241a; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><path d="M17 21v-8H7v8M7 3v5h8"></path></svg>
+        Lưu ngưỡng{{ dirtyCount }}
+      </button>
+      <button type="button" onClick="{{ defaultThr }}" style="height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #263552; background: #0f1828; color: #dbe4f0; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer">Mặc định</button>
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: {{ thrStatusFg }}">{{ thrStatus }}</span>
+    </div>
+  </section>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 16px; border-radius: 12px; background: #0f1a2c; border: 1px solid #1c2940; font-size: 13px; line-height: 20px; color: #b6c2d3">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"></rect><path d="M12 8V4"></path><circle cx="12" cy="3" r="1"></circle><path d="M9 13v2M15 13v2"></path></svg>
+    <span style="flex: 1 1 320px">Muốn <b style="color: #e5edf7">AI chat / MCP</b> điều khiển thiết bị ảo: chia sẻ nó cho service-account MCP.</span>
+    <code style="font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 6px 10px; border-radius: 8px; background: #070d18; border: 1px solid #1c2940; color: #a7f3d0; word-break: break-all">{{ shareCmd }}</code>
+    <button type="button" onClick="{{ copyShare }}" style="height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid #263552; background: #111b2d; color: #dbe4f0; font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer">{{ copyShareLabel }}</button>
+  </div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2360}}'>
+class Component extends DCLogic {
+  thrDefs() {
+    return [
+      { group: 'water', key: 'soil_on_pct', label: 'Bật bơm khi đất dưới', unit: '%', max: 100 },
+      { group: 'water', key: 'soil_off_pct', label: 'Tắt bơm khi đất trên', unit: '%', max: 100 },
+      { group: 'water', key: 'pump_max_run_s', label: 'Bơm chạy tối đa', unit: 's', max: 3600 },
+      { group: 'water', key: 'pump_cooldown_s', label: 'Nghỉ giữa 2 lần tưới', unit: 's', max: 3600 },
+      { group: 'light', key: 'lux_on', label: 'Bật đèn khi ánh sáng dưới', unit: 'lux', max: 65535 },
+      { group: 'light', key: 'lux_off', label: 'Tắt đèn khi ánh sáng trên', unit: 'lux', max: 65535 },
+      { group: 'light', key: 'light_auto_pwm', label: 'Độ sáng khi tự bật', unit: '/255', max: 255 },
+      { group: 'batt', key: 'batt_warn_pct', label: 'Cảnh báo khi pin dưới', unit: '%', max: 100 },
+      { group: 'batt', key: 'batt_recover_pct', label: 'Hết cảnh báo khi pin từ', unit: '%', max: 100 },
+    ];
+  }
+  thrDefaults() {
+    return { soil_on_pct: 30, soil_off_pct: 60, pump_max_run_s: 20, pump_cooldown_s: 300, lux_on: 120, lux_off: 300, light_auto_pwm: 180, batt_warn_pct: 20, batt_recover_pct: 25 };
+  }
+  envDefaults() {
+    return { night: false, soil: 62, pump: false, light: false, pwm: 180, waterOk: true, battery: 86, battCut: false, online: true, temp: 27.4, hum: 68 };
+  }
+  clock(offset) {
+    return new Date(Date.now() + (offset || 0) * 1000).toTimeString().slice(0, 8);
+  }
+  init() {
+    if (this._init) return this._init;
+    const thr = this.thrDefaults();
+    const base = Object.assign(this.envDefaults(), { running: true, mode: 'auto', deviceId: 'SIM_Zone1', deviceName: 'Thiết bị ảo Zone 1', thr, seq: 0, logs: [], notes: [] });
+    const t1 = this.tel(base);
+    const t2 = Object.assign({}, t1, { soil_percent: 63 });
+    this._init = Object.assign(base, {
+      draft: Object.assign({}, thr), thrStatus: '', thrOk: true,
+      notifyOn: true, forward: false, showGuide: false, showMqtt: false,
+      lastCall: '200 · GET /api/devices/SIM_Zone1', callOk: true,
+      sinceTel: 3, lastTelAt: this.clock(-4), seq: 20, openLog: null, openIssue: null, done: {}, copied: '',
+      logs: [
+        { id: 4, t: this.clock(-4), kind: 'tick', topic: 'sensor_data', summary: this.telSummary(t1), payload: JSON.stringify(t1, null, 2) },
+        { id: 3, t: this.clock(-14), kind: 'up', topic: 'sensor_data', summary: this.telSummary(t2), payload: JSON.stringify(t2, null, 2) },
+        { id: 2, t: this.clock(-15), kind: 'down', topic: 'control', summary: '{"pump":false,"mode":"auto"}', payload: JSON.stringify({ pump: false, mode: 'auto' }, null, 2) },
+        { id: 1, t: this.clock(-40), kind: 'cfg', topic: 'config', summary: 'config khi khởi động', payload: JSON.stringify({ config: thr }, null, 2) },
+      ],
+      notes: [
+        { id: 6, t: this.clock(-260), sev: 'warning', title: 'Pin yếu · Pin 15%', detail: 'Thiết bị ảo Zone 1 — pin dưới ngưỡng cảnh báo 20%.', event: 'battery.low' },
+        { id: 5, t: this.clock(-410), sev: 'critical', title: 'Bồn hết nước', detail: 'Thiết bị ảo Zone 1 — server ngừng bơm cho tới khi đổ nước.', event: 'water.empty' },
+      ],
+    });
+    return this._init;
+  }
+  st() {
+    return Object.assign({}, this.init(), this.state || {});
+  }
+  componentDidMount() {
+    this.timer = setInterval(() => this.tick(), 1200);
+  }
+  componentWillUnmount() {
+    clearInterval(this.timer);
+  }
+  apply(fn) {
+    const s = this.st();
+    const n = Object.assign({}, s, { logs: s.logs.slice(), notes: s.notes.slice() });
+    fn(n);
+    this.setState(n);
+  }
+  volt(b) {
+    return Math.round((3.3 + 0.9 * b / 100) * 100) / 100;
+  }
+  tel(n) {
+    const pumping = n.pump && !n.battCut;
+    const light = n.light && !n.battCut;
+    return {
+      device_id: n.deviceId, soil_percent: Math.round(n.soil), soil_dry_flag: n.soil < n.thr.soil_on_pct,
+      pump_on: pumping, light_on: light, light_pwm: light ? n.pwm : 0, water_ok: n.waterOk,
+      battery_percent: n.battery, battery_voltage_v: this.volt(n.battery), low_batt: n.battery < n.thr.batt_warn_pct, batt_cut: n.battCut,
+      light_lux: n.night ? 3 : 12400, temperature_c: Math.round(n.temp * 10) / 10, humidity_percent: Math.round(n.hum), pressure_hpa: 1008, mode: n.mode,
+    };
+  }
+  telSummary(t) {
+    return 'đất ' + t.soil_percent + '% · bơm ' + (t.pump_on ? 'ON' : 'off') + ' · đèn ' + (t.light_on ? t.light_pwm : 'off') + ' · pin ' + t.battery_percent + '%' + (t.water_ok ? '' : ' · hết nước');
+  }
+  log(n, kind, topic, payload, summary) {
+    n.seq += 1;
+    const text = typeof payload === 'string' ? payload : JSON.stringify(payload, null, 2);
+    n.logs.unshift({ id: n.seq, t: this.clock(), kind, topic, summary: summary || JSON.stringify(payload), payload: text });
+    if (n.logs.length > 60) n.logs.length = 60;
+  }
+  sendTel(n, kind) {
+    const t = this.tel(n);
+    this.log(n, kind, 'sensor_data', t, this.telSummary(t));
+    n.sinceTel = 0;
+    n.lastTelAt = this.clock();
+  }
+  cmd(n, payload) {
+    this.log(n, 'down', 'control', payload);
+  }
+  note(n, sev, title, detail, event) {
+    if (!n.notifyOn) return;
+    n.seq += 1;
+    n.notes.unshift({ id: n.seq, t: this.clock(), sev, title, detail, event });
+    if (n.notes.length > 20) n.notes.length = 20;
+  }
+  decide(n) {
+    if (n.mode !== 'auto' || n.battCut || !n.running || !n.online) return;
+    if (!n.pump && n.waterOk && n.soil < n.thr.soil_on_pct) {
+      this.cmd(n, { pump: true, mode: 'auto' });
+      n.pump = true;
+      this.sendTel(n, 'up');
+    } else if (n.pump && (!n.waterOk || n.soil > n.thr.soil_off_pct)) {
+      this.cmd(n, { pump: false, mode: 'auto' });
+      n.pump = false;
+      this.sendTel(n, 'up');
+    }
+  }
+  tick() {
+    const s = this.st();
+    if (!s.running || !s.online) return;
+    this.apply((n) => {
+      const flowing = n.pump && !n.battCut && n.waterOk;
+      n.soil = flowing ? Math.min(100, n.soil + 5) : Math.max(0, n.soil - 0.2);
+      n.temp = Math.max(25.5, Math.min(29.5, n.temp + (Math.random() - 0.5) * 0.2));
+      n.hum = Math.max(60, Math.min(75, n.hum + (Math.random() - 0.5) * 0.6));
+      n.sinceTel += 1;
+      if (n.pump && n.mode !== 'auto' && n.soil >= 95) n.pump = false;
+      if (n.sinceTel >= 8) {
+        this.sendTel(n, 'tick');
+        this.decide(n);
+      } else if (flowing && n.soil > n.thr.soil_off_pct) {
+        this.decide(n);
+      }
+    });
+  }
+  start() {
+    this.apply((n) => {
+      if (n.running) return;
+      n.running = true;
+      n.online = true;
+      this.log(n, 'cfg', 'config', { config: n.thr }, 'config khi khởi động');
+      this.sendTel(n, 'tick');
+      this.decide(n);
+    });
+  }
+  stop() {
+    this.apply((n) => {
+      if (!n.running) return;
+      n.running = false;
+      this.log(n, 'sys', '—', 'Đã dừng — ngắt MQTT, không gửi nữa', 'đã dừng — ngắt MQTT');
+    });
+  }
+  scenario(name) {
+    this.apply((n) => {
+      if (!n.running) {
+        n.lastCall = 'Thiết bị ảo chưa chạy — bấm Khởi động';
+        n.callOk = false;
+        return;
+      }
+      if (name === 'link-down') {
+        if (!n.online) return;
+        n.online = false;
+        this.log(n, 'sys', '—', 'MQTT ngắt — ngừng gửi telemetry', 'mất kết nối — ngừng gửi telemetry');
+        this.note(n, 'critical', 'Thiết bị mất kết nối', n.deviceName + ' — không nhận telemetry ~240 giây.', 'device.offline');
+        return;
+      }
+      if (name === 'link-up') {
+        if (n.online) return;
+        n.online = true;
+        this.log(n, 'cfg', 'config', { config: n.thr }, 'config sau khi nối lại');
+        this.sendTel(n, 'scn');
+        this.decide(n);
+        return;
+      }
+      if (!n.online) {
+        n.lastCall = 'Thiết bị đang mất kết nối — bấm Kết nối lại';
+        n.callOk = false;
+        return;
+      }
+      if (name === 'dry') n.soil = 18;
+      if (name === 'water-empty') n.waterOk = false;
+      if (name === 'water-refill') n.waterOk = true;
+      if (name === 'low-battery') { n.battery = 15; n.battCut = false; }
+      if (name === 'battery-cut') { n.battery = 2; n.battCut = true; n.pump = false; n.light = false; }
+      if (name === 'battery-full') { n.battery = 100; n.battCut = false; }
+      if (name === 'night') n.night = true;
+      if (name === 'day') n.night = false;
+      if (name === 'reset') Object.assign(n, this.envDefaults());
+      this.sendTel(n, 'scn');
+      if (name === 'water-empty') this.note(n, 'critical', 'Bồn hết nước', n.deviceName + ' — server ngừng bơm cho tới khi đổ nước.', 'water.empty');
+      if (name === 'low-battery' && n.battery < n.thr.batt_warn_pct) this.note(n, 'warning', 'Pin yếu · Pin ' + n.battery + '%', n.deviceName + ' — pin dưới ngưỡng cảnh báo ' + n.thr.batt_warn_pct + '%.', 'battery.low');
+      if (name === 'battery-cut') this.note(n, 'critical', 'Pin cạn — đã ngắt tải', n.deviceName + ' — lệnh bật bơm/đèn bị bỏ qua cho tới khi sạc.', 'battery.cut');
+      if (n.mode === 'auto' && !n.battCut) {
+        if (name === 'night' && !n.light) {
+          n.pwm = n.thr.light_auto_pwm;
+          this.cmd(n, { light: true, light_pwm: n.pwm, mode: 'auto' });
+          n.light = true;
+          this.sendTel(n, 'up');
+        }
+        if (name === 'day' && n.light) {
+          this.cmd(n, { light: false, mode: 'auto' });
+          n.light = false;
+          this.sendTel(n, 'up');
+        }
+      }
+      this.decide(n);
+    });
+  }
+  app(action) {
+    this.apply((n) => {
+      if (!n.running) {
+        n.lastCall = 'Thiết bị ảo chưa chạy — bấm Khởi động';
+        n.callOk = false;
+        return;
+      }
+      const id = n.deviceId;
+      if (action === 'auto' || action === 'manual') {
+        n.mode = action;
+        n.lastCall = '200 · PUT /api/control/' + id + '/config';
+        n.callOk = true;
+        if (!n.online) return;
+        this.cmd(n, { mode: action });
+        this.log(n, 'cfg', 'config', { config: Object.assign({ mode: action }, n.thr) }, 'config echo · mode ' + action);
+        if (action === 'auto' && n.night && !n.light && !n.battCut) {
+          n.pwm = n.thr.light_auto_pwm;
+          this.cmd(n, { light: true, light_pwm: n.pwm, mode: 'auto' });
+          n.light = true;
+          this.sendTel(n, 'up');
+        }
+        this.decide(n);
+        return;
+      }
+      const isPump = action === 'pump-on' || action === 'pump-off';
+      const on = action === 'pump-on' || action === 'light-on';
+      n.lastCall = '200 · POST /api/control/' + id + (isPump ? '/pump' : '/light');
+      n.callOk = true;
+      if (!n.online) {
+        n.lastCall += ' · đã publish, thiết bị đang mất kết nối';
+        n.callOk = false;
+        return;
+      }
+      const payload = isPump ? { pump: on } : on ? { light: true, light_pwm: n.thr.light_auto_pwm } : { light: false };
+      this.cmd(n, payload);
+      if (on && n.battCut) {
+        this.log(n, 'warn', 'control', payload, 'bỏ qua ' + (isPump ? 'pump' : 'light') + ':true — pin cạn đã cắt tải. Bấm Sạc đầy');
+        n.lastCall += ' · thiết bị bỏ qua (pin cạn)';
+        n.callOk = false;
+        return;
+      }
+      if (isPump) n.pump = on;
+      else {
+        n.light = on;
+        if (on) n.pwm = n.thr.light_auto_pwm;
+      }
+      this.sendTel(n, 'up');
+    });
+  }
+  saveThr() {
+    this.apply((n) => {
+      const changed = {};
+      this.thrDefs().forEach((d) => {
+        let v = Number(n.draft[d.key]);
+        if (!Number.isFinite(v)) v = n.thr[d.key];
+        v = Math.max(0, Math.min(d.max, Math.round(v)));
+        if (v !== n.thr[d.key]) changed[d.key] = v;
+      });
+      const keys = Object.keys(changed);
+      n.thr = Object.assign({}, n.thr, changed);
+      n.draft = Object.assign({}, n.thr);
+      n.thrOk = true;
+      if (!keys.length) {
+        n.thrStatus = 'Không có thay đổi';
+        return;
+      }
+      n.thrStatus = '200 · đã lưu ' + keys.length + ' ngưỡng';
+      if (n.running && n.online) {
+        this.cmd(n, { config: changed });
+        this.log(n, 'cfg', 'config', { config: n.thr }, 'config echo');
+        this.decide(n);
+      }
+    });
+  }
+  copy(key, text) {
+    try {
+      if (navigator.clipboard) navigator.clipboard.writeText(text);
+    } catch (e) {
+      // Clipboard can be blocked inside a sandboxed preview; the label still confirms the click.
+    }
+    this.setState({ copied: key });
+    clearTimeout(this.copyTimer);
+    this.copyTimer = setTimeout(() => this.setState({ copied: '' }), 1500);
+  }
+  renderVals() {
+    const s = this.st();
+    const set = (patch) => this.setState(patch);
+    const soil = Math.round(s.soil);
+    const pumping = s.pump && !s.battCut;
+    const light = s.light && !s.battCut;
+    const live = s.running && s.online;
+    const thr = s.thr;
+
+    const kinds = {
+      tick: { label: '↑ tự gửi 10s', fg: '#7fb894', bg: 'rgba(127,184,148,0.12)' },
+      scn: { label: '↑ kịch bản', fg: '#c4a5fd', bg: 'rgba(167,139,250,0.14)' },
+      up: { label: '↑ sau lệnh', fg: '#4ade80', bg: 'rgba(74,222,128,0.12)' },
+      down: { label: '↓ lệnh', fg: '#93c5fd', bg: 'rgba(147,197,253,0.14)' },
+      cfg: { label: '↑ config', fg: '#fcd34d', bg: 'rgba(252,211,77,0.12)' },
+      warn: { label: 'bỏ qua', fg: '#fb923c', bg: 'rgba(251,146,60,0.14)' },
+      sys: { label: 'hệ thống', fg: '#94a3b8', bg: 'rgba(148,163,184,0.12)' },
+    };
+    const sevs = {
+      critical: { fg: '#f87171', chipBg: 'rgba(248,113,113,0.14)', bg: 'rgba(248,113,113,0.06)', border: 'rgba(248,113,113,0.25)' },
+      warning: { fg: '#fbbf24', chipBg: 'rgba(251,191,36,0.14)', bg: 'rgba(251,191,36,0.05)', border: 'rgba(251,191,36,0.22)' },
+      info: { fg: '#60a5fa', chipBg: 'rgba(96,165,250,0.14)', bg: 'rgba(96,165,250,0.05)', border: 'rgba(96,165,250,0.22)' },
+    };
+
+    const field = (d) => {
+      const value = String(s.draft[d.key]);
+      return {
+        label: d.label, unit: d.unit, max: d.max, value,
+        border: value !== String(thr[d.key]) ? '#f59e0b' : '#263552',
+        onChange: (e) => {
+          const v = e.target.value;
+          this.apply((n) => {
+            n.draft = Object.assign({}, n.draft, { [d.key]: v });
+            n.thrStatus = '';
+          });
+        },
+      };
+    };
+    const defs = this.thrDefs();
+    const dirty = defs.filter((d) => String(s.draft[d.key]) !== String(thr[d.key])).length;
+
+    const quickSteps = [
+      { n: 1, title: 'Chạy server .NET', detail: 'Chờ log “Now listening on: http://[::]:8000”. Cần MongoDB ở localhost:27017 (chưa có: docker run -d --name planttree-mongo -p 27017:27017 mongo:7.0).' },
+      { n: 2, title: 'Đăng nhập ở tab Kết nối', detail: 'Chọn Profile (Test local / Demo thật) → Đăng nhập. Không dùng profile: Host localhost, Port 8000 → Đăng ký lần đầu → Đăng nhập.' },
+      { n: 3, title: 'Nhập MQTT một lần', detail: 'Bấm Cài đặt MQTT: User planttree-sim (phân biệt hoa thường) + Password. Trình duyệt nhớ cho lần sau.' },
+      { n: 4, title: 'Khởi động', detail: 'Badge chuyển Online · MQTT; nhật ký có ↑ config rồi telemetry mỗi 10 giây.' },
+      { n: 5, title: 'Bật Thông báo', detail: 'Bật công tắc ở khung Thông báo. Tuỳ chọn: MQTTx subscribe xmini-sim/# và xmini/# để người xem thấy message thật.' },
+    ];
+    const checkDefs = [
+      ['Tự động → Đất khô', '↓ {"pump":true,"mode":"auto"}; đất tăng dần; bơm tự tắt sau 20s; nghỉ 300s mới tự tưới lại.'],
+      ['Tưới · Tắt · Bật đèn · Tắt đèn', '200, nhật ký ↓ lệnh rồi ↑ telemetry; chế độ giữ nguyên.'],
+      ['Thủ công → Tự động', 'MANUAL ↔ AUTO. Bật tự động lúc tối → server gửi ↓ {"light":true,…} ở telemetry kế tiếp.'],
+      ['Ban đêm / Ban ngày (tự động)', '↓ {"light":true,"light_pwm":180,"mode":"auto"} → đèn bật / ↓ {"light":false,…} → tắt.'],
+      ['Ngưỡng bật bơm = 40 → Lưu ngưỡng', '↓ {"config":{"soil_on_pct":40}} → ↑ config echo; quá giới hạn bị kẹp (PWM 999 → 255).'],
+      ['Pin yếu', 'Pin 15% màu cam; thông báo “Pin yếu · Pin 15%”; bơm/đèn vẫn chạy.'],
+      ['Pin cạn → Bật đèn → Sạc đầy', 'Băng đỏ pin cạn, lệnh bị bỏ qua; thông báo “Pin cạn — đã ngắt tải”. Sạc đầy → dùng lại bình thường.'],
+      ['Hết nước → Đất khô → Đổ nước', '“Bồn hết nước”; server không bơm khi bồn cạn. Đổ nước xong, đất còn khô → server tưới ngay.'],
+      ['Mất kết nối → chờ ~4 phút → Kết nối lại', 'Sau ~240s “Thiết bị mất kết nối”; kết nối lại → gửi lại config + telemetry.'],
+      ['Tick Gửi cả sang Notify thật', '“Đang gửi cả sang Notify thật”, hoặc cảnh báo nếu server chưa có NOTIFY_URL / NOTIFY_API_KEY.'],
+      ['Suốt quá trình (xem trên MQTTx)', 'Không có message nào trên xmini/control do thiết bị ảo gây ra.'],
+    ];
+    const checks = checkDefs.map((c, i) => {
+      const done = !!s.done[i];
+      return {
+        n: i + 1, action: c[0], expect: c[1], done,
+        rowBg: done ? 'rgba(52,211,153,0.07)' : 'transparent',
+        titleFg: done ? '#6ee7b7' : '#e5edf7',
+        toggle: () => set({ done: Object.assign({}, s.done, { [i]: !done }) }),
+      };
+    });
+    const issueDefs = [
+      ['Khởi động treo rồi “Failed to fetch”', 'Server chưa chạy hoặc sai Host/Port ở tab Kết nối (local: localhost / 8000).'],
+      ['“Token hết hạn…” / “ID đã thuộc user khác”', 'Đăng nhập lại / đổi Device ID (vd SIM_Zone2).'],
+      ['Badge “MQTT từ chối đăng nhập”', 'Sai user/password (phân biệt hoa thường) — sửa ở Cài đặt MQTT, trang tự thử lại mỗi 5 giây.'],
+      ['Đèn/bơm không bật, nhật ký báo “bỏ qua”', 'Đang pin cạn → bấm Sạc đầy.'],
+      ['Đất khô mà không tự tưới', 'Đang thủ công; hoặc bồn cạn / pin cạn; hoặc trong 300s nghỉ sau lần tưới trước; hoặc đất chưa xuống dưới ngưỡng bật bơm.'],
+      ['Khung Thông báo trống', 'Chưa bật công tắc; server chưa restart sau khi cập nhật code; “mất kết nối” cần ~240 giây.'],
+      ['dotnet test báo MSB3027 (file bị khoá)', 'Server đang chạy giữ file exe → dừng server, hoặc thêm --artifacts-path <thư mục tạm>.'],
+      ['Tải lại trang thì thiết bị ảo dừng', 'Trạng thái chỉ nằm trong trang → bấm Khởi động lại (dữ liệu trên server vẫn còn).'],
+      ['Ô Profile báo “chưa có file”', 'Thiếu demo-profiles.local.js cạnh demo-dashboard.html → copy từ demo-profiles.example.js, điền, Ctrl+F5.'],
+      ['Đăng nhập báo 401 với profile mới', 'Tài khoản chưa có trên server đó → bấm Đăng ký 1 lần rồi Đăng nhập.'],
+    ];
+    const issues = issueDefs.map((d, i) => {
+      const open = s.openIssue === i;
+      return { symptom: d[0], fix: d[1], open, mark: open ? '−' : '+', toggle: () => set({ openIssue: open ? null : i }) };
+    });
+
+    const statusLabel = !s.running ? 'Chưa chạy' : !s.online ? 'Mất kết nối' : 'Online · MQTT';
+    const status = !s.running ? ['rgba(148,163,184,0.12)', '#cbd5e1', '#64748b'] : !s.online ? ['rgba(251,191,36,0.12)', '#fde68a', '#fbbf24'] : ['rgba(52,211,153,0.12)', '#6ee7b7', '#34d399'];
+    const shareCmd = 'POST /api/devices/' + s.deviceId + '/share {"email":"mcp@plant-tree.local"}';
+
+    return {
+      yes: true,
+      running: s.running,
+      stopped: !s.running,
+      night: s.night,
+      isDay: !s.night,
+      soil,
+      pump: s.pump,
+      light: s.light,
+      pwm: s.pwm,
+      waterOk: s.waterOk,
+      battery: s.battery,
+      battCut: s.battCut,
+      mode: s.mode,
+      deviceId: s.deviceId,
+      deviceName: s.deviceName,
+      sceneOnline: live,
+      showGuide: s.showGuide,
+      showMqtt: s.showMqtt,
+      guideBg: s.showGuide ? 'rgba(52,211,153,0.12)' : '#111b2d',
+      guideBorder: s.showGuide ? 'rgba(52,211,153,0.45)' : '#263552',
+      mqttBg: s.showMqtt ? 'rgba(52,211,153,0.12)' : '#111b2d',
+      mqttBorder: s.showMqtt ? 'rgba(52,211,153,0.45)' : '#263552',
+      fieldOpacity: s.running ? 0.6 : 1,
+      startOpacity: s.running ? 0.4 : 1,
+      stopOpacity: s.running ? 1 : 0.4,
+      statusLabel,
+      statusBg: status[0],
+      statusFg: status[1],
+      statusDot: status[2],
+      modeLabel: s.mode === 'auto' ? 'AUTO' : 'MANUAL',
+      modeBg: s.mode === 'auto' ? 'rgba(52,211,153,0.12)' : 'rgba(251,191,36,0.12)',
+      modeFg: s.mode === 'auto' ? '#6ee7b7' : '#fde68a',
+      telLabel: live ? 'Telemetry kế tiếp sau ' + Math.max(1, Math.round((8 - s.sinceTel) * 1.25)) + ' giây' : 'Không gửi telemetry',
+      telPos: live ? Math.round(s.sinceTel / 8 * 100) + '%' : '0%',
+      lastTelAt: 'gửi lúc ' + s.lastTelAt,
+      showCutBanner: live && s.battCut,
+      showLinkBanner: s.running && !s.online,
+
+      soilPos: soil + '%',
+      soilValueFg: soil < thr.soil_on_pct ? '#fbbf24' : '#f1f5f9',
+      soilTag: pumping && s.waterOk ? 'Đang tưới' : soil < thr.soil_on_pct ? 'Khô' : soil > thr.soil_off_pct ? 'Ẩm' : 'Vừa đủ',
+      soilTagBg: pumping && s.waterOk ? 'rgba(56,189,248,0.14)' : soil < thr.soil_on_pct ? 'rgba(251,191,36,0.14)' : 'rgba(52,211,153,0.12)',
+      soilTagFg: pumping && s.waterOk ? '#7dd3fc' : soil < thr.soil_on_pct ? '#fde68a' : '#6ee7b7',
+      bandDry: thr.soil_on_pct + '%',
+      bandOk: Math.max(0, thr.soil_off_pct - thr.soil_on_pct) + '%',
+      thrOn: thr.soil_on_pct,
+      thrOff: thr.soil_off_pct,
+      lux: s.night ? '3' : '12 400',
+      luxCaption: (s.night ? 'Ban đêm' : 'Ban ngày') + ' · đèn ' + (light ? 'PWM ' + s.pwm : 'tắt'),
+      temp: s.temp.toFixed(1),
+      hum: Math.round(s.hum),
+      battValueFg: s.battCut ? '#f87171' : s.battery < thr.batt_warn_pct ? '#fbbf24' : '#f1f5f9',
+      battPos: s.battery + '%',
+      battBar: s.battCut ? '#f87171' : s.battery < thr.batt_warn_pct ? '#fbbf24' : '#4ade80',
+      voltLabel: this.volt(s.battery).toFixed(2) + ' V' + (s.battCut ? ' · đã ngắt tải' : ''),
+      waterValue: s.waterOk ? 'Đủ nước' : 'Hết nước',
+      waterValueFg: s.waterOk ? '#f1f5f9' : '#f87171',
+
+      isAuto: s.mode === 'auto',
+      isManual: s.mode !== 'auto',
+      autoBg: s.mode === 'auto' ? '#10b981' : 'transparent',
+      autoFg: s.mode === 'auto' ? '#04241a' : '#94a3b8',
+      manualBg: s.mode !== 'auto' ? '#fbbf24' : 'transparent',
+      manualFg: s.mode !== 'auto' ? '#2a1a02' : '#94a3b8',
+      pumpState: pumping ? (s.waterOk ? 'Đang bơm' : 'Bật nhưng bồn cạn') : 'Đang tắt',
+      pumpShort: pumping ? (s.waterOk ? 'đang bơm' : 'bồn cạn') : 'tắt',
+      pumpShortFg: pumping ? '#7dd3fc' : '#8b9ab0',
+      pumpDot: pumping ? '#38bdf8' : '#475569',
+      lightShort: light ? 'PWM ' + s.pwm : 'tắt',
+      lightShortFg: light ? '#fde68a' : '#8b9ab0',
+      lightDot: light ? '#fbbf24' : '#475569',
+      pumpTileBg: pumping ? 'rgba(56,189,248,0.16)' : '#141f33',
+      pumpTileFg: pumping ? '#38bdf8' : '#64748b',
+      lightState: light ? 'Đang bật · PWM ' + s.pwm : 'Đang tắt',
+      lightTileBg: light ? 'rgba(251,191,36,0.16)' : '#141f33',
+      lightTileFg: light ? '#fbbf24' : '#64748b',
+      lastCall: s.lastCall,
+      callFg: s.callOk ? '#6ee7b7' : '#fb923c',
+
+      topicFilter: 'xmini-sim/' + s.deviceId + '/#',
+      legend: Object.keys(kinds).map((k) => kinds[k]),
+      logs: s.logs.map((l) => {
+        const k = kinds[l.kind] || kinds.sys;
+        const open = s.openLog === l.id;
+        return {
+          t: l.t, label: k.label, fg: k.fg, bg: k.bg, topic: l.topic, summary: l.summary, payload: l.payload, open,
+          fullTopic: l.topic === '—' ? 'hệ thống' : 'xmini-sim/' + s.deviceId + '/' + l.topic,
+          rowBg: open ? '#111b2d' : 'transparent',
+          textFg: l.kind === 'warn' ? '#fdba74' : l.kind === 'tick' ? '#a3b1c4' : '#dbe4f0',
+          toggle: () => set({ openLog: open ? null : l.id }),
+        };
+      }),
+
+      notifyOn: s.notifyOn,
+      notifyState: s.notifyOn ? '● đang nghe ' + s.deviceId : 'tắt',
+      notifyStateFg: s.notifyOn ? '#6ee7b7' : '#8b9ab0',
+      switchBg: s.notifyOn ? '#10b981' : '#334155',
+      switchJustify: s.notifyOn ? 'flex-end' : 'flex-start',
+      forward: s.forward,
+      forwardStatus: s.forward ? 'Đang gửi cả sang Notify thật' : 'Chỉ hiện trong trang này',
+      forwardFg: s.forward ? '#6ee7b7' : '#8b9ab0',
+      noNotes: s.notes.length === 0,
+      notes: s.notes.map((x) => {
+        const c = sevs[x.sev] || sevs.info;
+        return {
+          t: x.t, title: x.title, detail: x.detail, event: x.event,
+          fg: c.fg, chipBg: c.chipBg, bg: c.bg, border: c.border,
+          isCritical: x.sev === 'critical', isWarning: x.sev === 'warning', isInfo: x.sev !== 'critical' && x.sev !== 'warning',
+        };
+      }),
+
+      waterFields: defs.filter((d) => d.group === 'water').map(field),
+      lightFields: defs.filter((d) => d.group === 'light').map(field),
+      battFields: defs.filter((d) => d.group === 'batt').map(field),
+      dirtyCount: dirty ? ' (' + dirty + ')' : '',
+      thrStatus: s.thrStatus,
+      thrStatusFg: s.thrOk ? '#6ee7b7' : '#fb923c',
+
+      quickSteps,
+      checks,
+      checksDone: checks.filter((c) => c.done).length + '/' + checks.length + ' đã kiểm',
+      issues,
+      shareCmd,
+      copyRunLabel: s.copied === 'run' ? 'Đã copy' : 'Copy',
+      copyTestLabel: s.copied === 'test' ? 'Đã copy' : 'Copy',
+      copyShareLabel: s.copied === 'share' ? 'Đã copy' : 'Copy',
+
+      toggleGuide: () => set({ showGuide: !s.showGuide }),
+      toggleMqtt: () => set({ showMqtt: !s.showMqtt }),
+      onDeviceId: (e) => set({ deviceId: e.target.value }),
+      onDeviceName: (e) => set({ deviceName: e.target.value }),
+      start: () => this.start(),
+      stop: () => this.stop(),
+      scDry: () => this.scenario('dry'),
+      scWaterEmpty: () => this.scenario('water-empty'),
+      scWaterRefill: () => this.scenario('water-refill'),
+      scBattLow: () => this.scenario('low-battery'),
+      scBattCut: () => this.scenario('battery-cut'),
+      scBattFull: () => this.scenario('battery-full'),
+      scNight: () => this.scenario('night'),
+      scDay: () => this.scenario('day'),
+      scLinkDown: () => this.scenario('link-down'),
+      scLinkUp: () => this.scenario('link-up'),
+      scReset: () => this.scenario('reset'),
+      setAuto: () => this.app('auto'),
+      setManual: () => this.app('manual'),
+      pumpOn: () => this.app('pump-on'),
+      pumpOff: () => this.app('pump-off'),
+      lightOn: () => this.app('light-on'),
+      lightOff: () => this.app('light-off'),
+      toggleNotify: () => set({ notifyOn: !s.notifyOn }),
+      toggleForward: () => set({ forward: !s.forward }),
+      saveThr: () => this.saveThr(),
+      defaultThr: () => set({ draft: this.thrDefaults(), thrStatus: 'Đã điền mặc định — bấm Lưu ngưỡng để áp dụng', thrOk: true }),
+      copyRun: () => this.copy('run', 'dotnet run --project PlantTreeIoTServer --launch-profile http'),
+      copyTest: () => this.copy('test', 'dotnet test PlantTreeIoTServer.Tests/PlantTreeIoTServer.Tests.csproj\nnode --test "tests-js/*.test.mjs"'),
+      copyShare: () => this.copy('share', shareCmd),
+    };
+  }
+}
+</script>
+</body>
+</html>

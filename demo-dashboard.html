@@ -3915,6 +3915,108 @@ node --test "tests-js/*.test.mjs"</pre>
   })();
 </script>
 
+<script id="sim-view">
+  // ===== Hiển thị tab "Thiết bị ảo" (HÀM THUẦN — không DOM): telemetry -> màu cảnh, dòng TFT, nhãn, log.
+  // Test: node --test tests-js/sim-view.test.mjs. Bộ điều khiển tab chỉ gán kết quả bằng setAttribute/textContent.
+  (function () {
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+    function mix(a, b, k) {
+      const t = clamp(k, 0, 1);
+      const ca = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16));
+      const cb = [1, 3, 5].map(i => parseInt(b.slice(i, i + 2), 16));
+      return 'rgb(' + ca.map((v, i) => Math.round(v + (cb[i] - v) * t)).join(',') + ')';
+    }
+
+    function telemetrySummary(t) {
+      return `đất ${t.soil_percent}% · bơm ${t.pump_on ? 'ON' : 'off'} · đèn ${t.light_on ? t.light_pwm : 'off'}`
+        + ` · pin ${t.battery_percent}%${t.water_ok ? '' : ' · hết nước'}`;
+    }
+
+    function sceneModel(t, opts) {
+      const night = t.light_lux < opts.luxOn;
+      const soil = t.soil_percent;
+      const cut = !!t.batt_cut;
+      const pumping = t.pump_on && !cut;
+      const light = t.light_on && !cut;
+      const health = clamp((soil - 15) / 30, 0, 1);
+      const waterH = t.water_ok ? 98 : 5;
+      const ink = '#e2e8f0';
+      const id = String(t.device_id || '').slice(0, 9).toUpperCase();
+      const tft = [
+        (id + '         ').slice(0, 10) + (t.mode === 'auto' ? 'AUTO' : 'MAN'),
+        cut ? '!! PIN CAN !!' : opts.message ? opts.message.slice(0, 16) : `DAT ${soil}% BOM ${pumping ? 'ON' : 'OFF'}`,
+        cut ? 'DA NGAT TAI' : opts.offline ? '-- offline --' : `PIN ${t.battery_percent}% ${light ? 'DEN ' + t.light_pwm : 'DEN OFF'}`,
+      ];
+      return {
+        night, health,
+        skyFill: night ? 'url(#scSkyNight)' : 'url(#scSkyDay)',
+        hillFar: night ? '#1c2a4c' : '#cfe7cf',
+        hillNear: night ? '#18233f' : '#b3d8b6',
+        dayOpacity: night ? 0 : 1,
+        nightOpacity: night ? 1 : 0,
+        tint: night ? 0.32 : 0,
+        waterH, waterY: 362 - waterH,
+        pumpBand: pumping ? '#38bdf8' : '#475569',
+        pumpLed: pumping ? '#22d3ee' : '#64748b',
+        flowOpacity: pumping && t.water_ok ? 1 : 0,
+        soilFill: mix('#b4824a', '#452409', soil / 100),
+        leafDark: mix('#6e6a2c', '#1f7a4d', health),
+        leafMid: mix('#958b38', '#2f9e5f', health),
+        leafLight: mix('#bfa94c', '#5cc985', health),
+        fruitOpacity: health.toFixed(2),
+        droop: `translate(0 ${((1 - health) * 7).toFixed(1)})`,
+        fallenOpacity: soil < 25 ? 1 : 0,
+        ledStrip: light ? '#fff4c2' : '#4b5563',
+        glowOpacity: light ? (0.35 + 0.5 * t.light_pwm / 255).toFixed(2) : 0,
+        coneOpacity: light ? (0.25 + 0.6 * t.light_pwm / 255).toFixed(2) : 0,
+        screenBg: cut ? '#1c0707' : '#04140d',
+        screenFg: cut ? '#fca5a5' : opts.offline ? '#94a3b8' : '#6ee7b7',
+        tft,
+        ledColor: cut ? '#ef4444' : opts.offline ? '#64748b' : '#22c55e',
+        ledBlink: !opts.offline && !cut,
+        battW: Math.max(1, Math.round(34 * t.battery_percent / 100)),
+        battColor: cut ? '#ef4444' : t.low_batt ? '#f59e0b' : '#22c55e',
+        labels: {
+          tank: t.water_ok ? { text: 'Bồn · đủ nước', ink } : { text: 'Bồn · HẾT NƯỚC', ink: '#fca5a5' },
+          pump: pumping ? { text: 'Bơm · BẬT', ink: '#7dd3fc' } : { text: 'Bơm · tắt', ink },
+          soil: { text: `Đất ${soil}%`, ink: t.soil_dry_flag ? '#fcd34d' : ink },
+          ctrl: { text: `ESP32 · Pin ${t.battery_percent}%`, ink: cut ? '#fca5a5' : t.low_batt ? '#fcd34d' : ink },
+          lamp: light ? { text: `Đèn · PWM ${t.light_pwm}`, ink: '#fde68a' } : { text: 'Đèn · tắt', ink },
+        },
+        ariaLabel: `Cây quất trong chậu, đất ${soil}%, bơm ${pumping ? 'bật' : 'tắt'}, đèn ${light ? 'bật' : 'tắt'}, `
+          + (night ? 'ban đêm' : 'ban ngày'),
+      };
+    }
+
+    function soilTag(t, cfg) {
+      if (t.pump_on && t.water_ok) return { text: 'Đang tưới', tone: 'info' };
+      if (t.soil_percent < cfg.soil_on_pct) return { text: 'Khô', tone: 'warn' };
+      if (t.soil_percent > cfg.soil_off_pct) return { text: 'Ẩm', tone: 'wet' };
+      return { text: 'Vừa đủ', tone: 'ok' };
+    }
+
+    const BADGES = { tick: '↑ tự gửi 10s', scn: '↑ kịch bản', up: '↑ sau lệnh', down: '↓ lệnh', cfg: '↑ config', warn: 'bỏ qua', err: 'lỗi' };
+    const logBadge = kind => BADGES[kind] || kind;
+
+    function logSummary(entry) {
+      let text = entry.payload;
+      try {
+        const p = JSON.parse(entry.payload);
+        text = p && typeof p === 'object' && 'soil_percent' in p ? telemetrySummary(p) : JSON.stringify(p);
+      } catch {}
+      return entry.label ? `${entry.label} · ${text}` : text;
+    }
+
+    function countdownText(msLeft) {
+      if (msLeft == null) return 'Không gửi telemetry';
+      return `Telemetry kế tiếp sau ${Math.max(1, Math.ceil(msLeft / 1000))} giây`;
+    }
+
+    window.SimView = { mix, telemetrySummary, sceneModel, soilTag, logBadge, logSummary, countdownText };
+  })();
+</script>
+
 <!-- mqtt.js GHIM bản 5.16.0 + SRI: hành vi thử lại kết nối đã kiểm chứng trên đúng bản này; trang giữ credential/JWT
      nên không nạp script CDN trôi phiên bản. Nâng bản = đổi version + tính lại integrity (openssl dgst -sha384 -binary | base64). -->
 <script id="profile-core">
