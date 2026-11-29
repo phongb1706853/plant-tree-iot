@@ -4681,6 +4681,7 @@ node --test "tests-js/*.test.mjs"</pre></div>
     const TICK_MS = 10000, LOG_MAX = 50;
 
     let st = null, client = null, tickTimer = null, linkDown = false;
+    let lastTickAt = 0, uiTimer = null; // đồng hồ "Telemetry kế tiếp sau N giây"
     let lastMqttError = null;  // lý do lỗi MQTT gần nhất (hiện trên badge khi đang thử lại)
     let skipLogged = false;    // đã ghi "chưa nối MQTT" cho đợt mất kết nối này chưa (tránh lụt log mỗi tick)
     const logEntries = [];
@@ -4842,19 +4843,34 @@ node --test "tests-js/*.test.mjs"</pre></div>
     }
 
     function tick() {
+      lastTickAt = Date.now();
       Sim.step(st, TICK_MS / 1000, Date.now());
       publish('sensor', 'tick');
       render();
     }
 
+    // Chỉ đếm khi thật sự đang gửi: đã Start, không giả mất kết nối, MQTT đã nối.
+    function updateCountdown() {
+      const live = st && !linkDown && client && client.connected;
+      const msLeft = live ? Math.max(0, TICK_MS - (Date.now() - lastTickAt)) : null;
+      $('sim-tel-txt').textContent = SimView.countdownText(msLeft);
+      $('sim-tel-bar').style.width = live ? Math.round((1 - msLeft / TICK_MS) * 100) + '%' : '0%';
+    }
+
     function render() {
       renderChrome();
+      updateCountdown(); // cập nhật ngay khi Mất kết nối / Kết nối lại, không chờ nhịp 500ms
       if (!st) return;
-      $('sim-mode').textContent = st.mode.toUpperCase();
-      $('sim-mode2').textContent = st.mode.toUpperCase();
-      $('sim-mode2').style.color = st.mode === 'auto' ? '#4ade80' : '#fbbf24';
+      const auto = st.mode === 'auto';
+      ['sim-mode', 'sim-mode2'].forEach(id => {
+        $(id).textContent = st.mode.toUpperCase();
+        $(id).style.color = auto ? '#6ee7b7' : '#fde68a';
+      });
+      document.querySelector('#sim-app [data-app="auto-on"]').setAttribute('aria-pressed', String(auto));
+      document.querySelector('#sim-app [data-app="auto-off"]').setAttribute('aria-pressed', String(!auto));
       fillThresholds(false);
       const t = Sim.toTelemetry(st);
+      renderActuators(t);
       renderSensors(t);
       renderScene(t);
     }
@@ -4864,6 +4880,16 @@ node --test "tests-js/*.test.mjs"</pre></div>
       $('sim-idle-overlay').hidden = !!st;
       $('sim-link-banner').hidden = !st || !linkDown;
       $('sim-cut-banner').hidden = !st || linkDown || !st.battCut;
+    }
+
+    // --- Chấm + chữ trạng thái bơm / đèn ở thanh "Điều khiển như App" ---
+    function renderActuators(t) {
+      $('sim-pump-txt').textContent = t.pump_on ? (t.water_ok ? 'đang bơm' : 'bồn cạn') : 'tắt';
+      $('sim-pump-txt').style.color = t.pump_on ? '#7dd3fc' : '';
+      $('sim-pump-dot').style.background = t.pump_on ? '#38bdf8' : '';
+      $('sim-light-txt').textContent = t.light_on ? 'PWM ' + t.light_pwm : 'tắt';
+      $('sim-light-txt').style.color = t.light_on ? '#fde68a' : '';
+      $('sim-light-dot').style.background = t.light_on ? '#fbbf24' : '';
     }
 
     // --- Ô cảm biến (giá trị từ telemetry; chỉ textContent/style) ---
@@ -5018,7 +5044,12 @@ node --test "tests-js/*.test.mjs"</pre></div>
       if (b) onApp(b.dataset.app, $('sim-thr-status'));
     });
     const thrInputs = () => [...document.querySelectorAll('#sim-thr input[data-key]')];
-    thrInputs().forEach(i => i.addEventListener('input', () => i.classList.add('dirty')));
+    // Nút "Lưu ngưỡng (N)": N = số ô đang sửa dở.
+    function updateDirtyCount() {
+      const n = thrInputs().filter(i => i.classList.contains('dirty')).length;
+      $('sim-thr-save-txt').textContent = 'Lưu ngưỡng' + (n ? ` (${n})` : '');
+    }
+    thrInputs().forEach(i => i.addEventListener('input', () => { i.classList.add('dirty'); updateDirtyCount(); }));
     // Điền giá trị thiết bị ảo đang dùng; ô đang sửa dở (dirty) chỉ bị ghi đè khi force.
     function fillThresholds(force) {
       if (!st) return;
@@ -5026,9 +5057,11 @@ node --test "tests-js/*.test.mjs"</pre></div>
         if (force) i.classList.remove('dirty');
         if (!i.classList.contains('dirty')) i.value = st.config[i.dataset.key];
       });
+      updateDirtyCount();
     }
     $('sim-thr-default').addEventListener('click', () => {
       thrInputs().forEach(i => { i.value = Sim.DEFAULT_CONFIG[i.dataset.key]; i.classList.add('dirty'); });
+      updateDirtyCount();
       $('sim-thr-status').textContent = 'đã điền mặc định — bấm Lưu ngưỡng để gửi';
       $('sim-thr-status').style.color = '#fbbf24';
     });
@@ -5217,6 +5250,9 @@ node --test "tests-js/*.test.mjs"</pre></div>
       setBadge('… đang nối MQTT', '#93c5fd');
       connectMqtt();
       tickTimer = setInterval(tick, TICK_MS);
+      lastTickAt = Date.now();
+      clearInterval(uiTimer);
+      uiTimer = setInterval(updateCountdown, 500);
       $('sim-stop').disabled = false;
       $('sim-id').disabled = true;
       fillThresholds(true);
@@ -5234,6 +5270,9 @@ node --test "tests-js/*.test.mjs"</pre></div>
       $('sim-start').disabled = false;
       $('sim-stop').disabled = true;
       $('sim-id').disabled = false;
+      clearInterval(uiTimer);
+      uiTimer = null;
+      updateCountdown(); // st = null -> "Không gửi telemetry"
       renderChrome(); // hiện lại lớp "Thiết bị ảo chưa chạy", ẩn các băng
     }
 
