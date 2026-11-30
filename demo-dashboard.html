@@ -4682,6 +4682,7 @@ node --test "tests-js/*.test.mjs"</pre></div>
 
     let st = null, client = null, tickTimer = null, linkDown = false;
     let lastTickAt = 0, uiTimer = null; // đồng hồ "Telemetry kế tiếp sau N giây"
+    let starting = false;               // start() đang chờ đăng ký thiết bị trên server
     let lastMqttError = null;  // lý do lỗi MQTT gần nhất (hiện trên badge khi đang thử lại)
     let skipLogged = false;    // đã ghi "chưa nối MQTT" cho đợt mất kết nối này chưa (tránh lụt log mỗi tick)
     const logEntries = [];
@@ -4907,8 +4908,9 @@ node --test "tests-js/*.test.mjs"</pre></div>
       $('sim-thr-on-lbl').textContent = c.soil_on_pct;
       $('sim-thr-off-lbl').textContent = c.soil_off_pct;
       const night = t.light_lux < c.lux_on;
-      $('sim-ico-sun').hidden = night;
-      $('sim-ico-moon').hidden = !night;
+      // Icon là <svg>: thuộc tính .hidden chỉ có trên phần tử HTML, nên đặt attribute hidden trực tiếp.
+      $('sim-ico-sun').toggleAttribute('hidden', night);
+      $('sim-ico-moon').toggleAttribute('hidden', !night);
       $('sim-lux-val').textContent = t.light_lux;
       $('sim-lux-cap').textContent = `${night ? 'Ban đêm' : 'Ban ngày'} · đèn ${t.light_on ? 'PWM ' + t.light_pwm : 'tắt'}`;
       const battTone = t.batt_cut ? 'bad' : t.low_batt ? 'warn' : '';
@@ -5219,6 +5221,9 @@ node --test "tests-js/*.test.mjs"</pre></div>
     });
 
     async function start() {
+      // Có 2 nút Khởi động (thanh thiết bị + lớp phủ trên cảnh): chặn bấm lần 2 khi đang chạy / đang đăng ký,
+      // nếu không sẽ có 2 client MQTT và 2 tickTimer (lệnh xử lý 2 lần, timer rò sau Dừng).
+      if (st || starting) return;
       showError('');
       const id = $('sim-id').value.trim();
       const name = $('sim-name').value.trim() || id;
@@ -5230,7 +5235,9 @@ node --test "tests-js/*.test.mjs"</pre></div>
       }
       if (!window.mqtt) return showError('Không tải được thư viện mqtt.js (cần internet để lấy từ CDN).');
 
+      starting = true;
       $('sim-start').disabled = true;
+      $('sim-idle-start').disabled = true;
       setBadge('… đăng ký thiết bị trên server', '#93c5fd');
       try {
         const device = await ensureRegistered(id, name);
@@ -5242,6 +5249,9 @@ node --test "tests-js/*.test.mjs"</pre></div>
         setBadge('chưa chạy', '#94a3b8');
         const hint = e instanceof TypeError ? ' — không gọi được server, kiểm tra Host/Port ở tab Kết nối.' : '';
         return showError(e.message + hint);
+      } finally {
+        starting = false;
+        $('sim-idle-start').disabled = false;
       }
       linkDown = false;
       logEntries.length = 0;

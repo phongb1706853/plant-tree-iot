@@ -11,9 +11,12 @@
 
   const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
   const realFetch = window.fetch.bind(window);
+  // window.__stubDelayMs: giả server chậm (vd qua tunnel) — đặt trước khi bấm Khởi động.
+  window.__stubDelayMs = 0;
   window.fetch = async (url, opts = {}) => {
     const u = String(url);
     const method = (opts.method || 'GET').toUpperCase();
+    if (u.includes('/api/') && window.__stubDelayMs > 0) await new Promise(r => setTimeout(r, window.__stubDelayMs));
     if (u.includes('/api/devices/register')) return json(201, {});
     if (u.includes('/sim-notify')) return json(200, { notifyConfigured: true });
     if (/\/api\/devices\/SIM_[^/]+$/.test(u) && method === 'GET') {
