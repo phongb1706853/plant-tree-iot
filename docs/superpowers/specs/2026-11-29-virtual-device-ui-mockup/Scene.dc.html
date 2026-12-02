@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Cây và thiết bị IoT</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 100%; font-family: Inter, system-ui, sans-serif; color: #0f172a; line-height: 0">
+<svg viewBox="0 0 640 440" preserveAspectRatio="xMidYMid meet" style="display: block; width: 100%; height: auto" role="img" aria-label="{{ ariaLabel }}">
+  <defs>
+    <linearGradient id="ptSkyDay" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a9d8ff"></stop>
+      <stop offset="0.55" stop-color="#d9eeff"></stop>
+      <stop offset="1" stop-color="#f1f8ee"></stop>
+    </linearGradient>
+    <linearGradient id="ptSkyNight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#070d24"></stop>
+      <stop offset="0.6" stop-color="#111c42"></stop>
+      <stop offset="1" stop-color="#1f2b55"></stop>
+    </linearGradient>
+    <radialGradient id="ptHalo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff3b0" stop-opacity="0.9"></stop>
+      <stop offset="0.35" stop-color="#fff3b0" stop-opacity="0.4"></stop>
+      <stop offset="1" stop-color="#fff3b0" stop-opacity="0"></stop>
+    </radialGradient>
+    <radialGradient id="ptShadow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#000000" stop-opacity="0.38"></stop>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"></stop>
+    </radialGradient>
+    <linearGradient id="ptCone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe9a6" stop-opacity="0.6"></stop>
+      <stop offset="1" stop-color="#ffe9a6" stop-opacity="0"></stop>
+    </linearGradient>
+    <linearGradient id="ptPot" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#a8481f"></stop>
+      <stop offset="0.42" stop-color="#d9783f"></stop>
+      <stop offset="0.7" stop-color="#b9562a"></stop>
+      <stop offset="1" stop-color="#93401b"></stop>
+    </linearGradient>
+    <linearGradient id="ptRim" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c45f2c"></stop>
+      <stop offset="0.45" stop-color="#e8955c"></stop>
+      <stop offset="1" stop-color="#b5532a"></stop>
+    </linearGradient>
+    <linearGradient id="ptTrunk" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5a371f"></stop>
+      <stop offset="0.5" stop-color="#8b5a35"></stop>
+      <stop offset="1" stop-color="#5e3a21"></stop>
+    </linearGradient>
+    <linearGradient id="ptWood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8d6342"></stop>
+      <stop offset="1" stop-color="#6a462b"></stop>
+    </linearGradient>
+    <linearGradient id="ptWater" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7cc4ff"></stop>
+      <stop offset="1" stop-color="#2b7de0"></stop>
+    </linearGradient>
+    <filter id="ptBlur" x="-50%" y="-300%" width="200%" height="700%">
+      <feGaussianBlur stdDeviation="7"></feGaussianBlur>
+    </filter>
+    <mask id="ptMoonMask" maskUnits="userSpaceOnUse" x="520" y="40" width="90" height="90">
+      <rect x="520" y="40" width="90" height="90" fill="#ffffff"></rect>
+      <circle cx="571" cy="74" r="19" fill="#000000"></circle>
+    </mask>
+  </defs>
+
+  <rect x="0" y="0" width="640" height="440" fill="{{ skyFill }}"></rect>
+
+  <g opacity="{{ dayOpacity }}">
+    <circle cx="560" cy="82" r="72" fill="url(#ptHalo)"></circle>
+    <circle cx="560" cy="82" r="24" fill="#ffd24d"></circle>
+  </g>
+  <g opacity="{{ dayOpacity }}" fill="#ffffff">
+    <g fill-opacity="0.92">
+      <animateTransform attributeName="transform" type="translate" values="{{ cloudDrift }}" dur="24s" repeatCount="indefinite"></animateTransform>
+      <circle cx="96" cy="88" r="16"></circle>
+      <circle cx="118" cy="76" r="22"></circle>
+      <circle cx="142" cy="88" r="16"></circle>
+      <rect x="96" y="88" width="46" height="16" rx="8"></rect>
+    </g>
+    <g fill-opacity="0.75">
+      <circle cx="196" cy="42" r="10"></circle>
+      <circle cx="210" cy="35" r="14"></circle>
+      <circle cx="226" cy="42" r="10"></circle>
+      <rect x="196" y="42" width="30" height="10" rx="5"></rect>
+    </g>
+  </g>
+
+  <path d="M0 300 C 90 276 160 288 230 298 C 310 310 370 282 460 286 C 540 290 590 278 640 284 L640 366 L0 366 Z" fill="{{ hillFar }}"></path>
+  <path d="M0 326 C 110 308 190 320 270 330 C 370 342 470 316 640 322 L640 366 L0 366 Z" fill="{{ hillNear }}"></path>
+
+  <rect x="0" y="366" width="640" height="9" fill="#b08657"></rect>
+  <rect x="0" y="375" width="640" height="65" fill="url(#ptWood)"></rect>
+  <path d="M0 404 H640 M168 375 V440 M436 375 V440" stroke="#4a301c" stroke-opacity="0.3" stroke-width="1.5"></path>
+
+  <path d="M488 252 C 488 160 452 78 404 56" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round"></path>
+  <path d="M356 252 C 356 226 438 232 472 292" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round"></path>
+
+  <rect x="24" y="228" width="92" height="12" rx="6" fill="#334155"></rect>
+  <rect x="28" y="236" width="84" height="132" rx="12" fill="#e0f2fe" fill-opacity="0.35" stroke="#93c5fd" stroke-opacity="0.85" stroke-width="2"></rect>
+  <rect x="34" y="{{ waterY }}" width="72" height="{{ waterH }}" rx="6" fill="url(#ptWater)"></rect>
+  <rect x="36" y="{{ waterY }}" width="68" height="3" rx="1.5" fill="#dbeafe" fill-opacity="0.85"></rect>
+  <rect x="40" y="246" width="6" height="110" rx="3" fill="#ffffff" fill-opacity="0.45"></rect>
+  <path d="M98 272 H106 M98 300 H106 M98 328 H106" stroke="#3b82f6" stroke-opacity="0.6" stroke-width="1.5"></path>
+
+  <path d="M112 354 H126" stroke="#8ea3b8" stroke-width="6" stroke-linecap="round"></path>
+  <path d="M147 330 V270 Q147 258 159 258 H260 Q272 258 272 268 V272" fill="none" stroke="#8ea3b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"></path>
+  <path d="M147 330 V270 Q147 258 159 258 H260 Q272 258 272 268 V272" fill="none" stroke="#dbe5ee" stroke-opacity="0.6" stroke-width="2" stroke-linecap="round"></path>
+  <rect x="266" y="270" width="12" height="6" rx="2" fill="#64748b"></rect>
+  <rect x="124" y="330" width="46" height="38" rx="9" fill="#1e293b" stroke="#334155" stroke-width="1.5"></rect>
+  <rect x="124" y="344" width="46" height="8" fill="{{ pumpBand }}"></rect>
+
+  <ellipse cx="320" cy="373" rx="96" ry="10" fill="url(#ptShadow)"></ellipse>
+  <path d="M262 304 L378 304 L367 366 Q365 372 359 372 L281 372 Q275 372 273 366 Z" fill="url(#ptPot)"></path>
+  <path d="M270 330 H370" stroke="#f3b386" stroke-opacity="0.35" stroke-width="2"></path>
+  <path d="M274 312 L284 312 L290 362 L282 362 Z" fill="#ffffff" fill-opacity="0.12"></path>
+  <ellipse cx="320" cy="287" rx="66" ry="9" fill="#d97f48"></ellipse>
+  <ellipse cx="320" cy="287" rx="58" ry="6" fill="#5a2a12"></ellipse>
+  <ellipse cx="320" cy="287.5" rx="55" ry="5" fill="{{ soilFill }}"></ellipse>
+
+  <path d="M314 289 C316 262 313 242 307 224 C303 212 297 202 287 194 L293 188 C303 195 309 204 313 213 C315 201 321 190 333 180 L339 186 C329 197 325 211 324 227 C323 248 325 268 327 289 Z" fill="url(#ptTrunk)"></path>
+  <path d="M319 284 C318 266 319 254 321 246" fill="none" stroke="#b07d4f" stroke-opacity="0.55" stroke-width="1.5" stroke-linecap="round"></path>
+  <ellipse cx="320.5" cy="289" rx="11" ry="2.6" fill="{{ soilFill }}"></ellipse>
+
+  <rect x="350" y="250" width="12" height="38" rx="2" fill="#3b2a6e"></rect>
+  <rect x="352" y="253" width="8" height="7" rx="1" fill="#0f172a"></rect>
+  <rect x="355" y="263" width="2" height="21" fill="#d4a72c" fill-opacity="0.8"></rect>
+  <ellipse cx="356" cy="288" rx="9" ry="2.4" fill="{{ soilFill }}"></ellipse>
+
+  <path d="M254 287 A66 9 0 0 0 386 287 L386 300 Q386 306 380 306 L260 306 Q254 306 254 300 Z" fill="url(#ptRim)"></path>
+
+  <g transform="{{ droop }}">
+    <g>
+      <animateTransform attributeName="transform" type="rotate" values="{{ sway }}" dur="6s" repeatCount="indefinite"></animateTransform>
+      <g fill="{{ leafDark }}">
+        <circle cx="266" cy="190" r="42"></circle>
+        <circle cx="374" cy="186" r="44"></circle>
+        <circle cx="320" cy="138" r="52"></circle>
+        <circle cx="250" cy="150" r="32"></circle>
+        <circle cx="392" cy="146" r="34"></circle>
+        <circle cx="320" cy="204" r="36"></circle>
+        <circle cx="292" cy="104" r="26"></circle>
+        <circle cx="350" cy="102" r="28"></circle>
+      </g>
+      <g fill="{{ leafMid }}">
+        <circle cx="290" cy="166" r="42"></circle>
+        <circle cx="352" cy="160" r="44"></circle>
+        <circle cx="320" cy="116" r="38"></circle>
+        <circle cx="262" cy="208" r="28"></circle>
+        <circle cx="380" cy="210" r="28"></circle>
+        <circle cx="320" cy="184" r="40"></circle>
+        <circle cx="240" cy="180" r="22"></circle>
+        <circle cx="402" cy="176" r="24"></circle>
+        <ellipse cx="224" cy="178" rx="11" ry="5" transform="rotate(-35 224 178)"></ellipse>
+        <ellipse cx="416" cy="170" rx="11" ry="5" transform="rotate(35 416 170)"></ellipse>
+        <ellipse cx="244" cy="226" rx="11" ry="5" transform="rotate(-20 244 226)"></ellipse>
+        <ellipse cx="398" cy="228" rx="11" ry="5" transform="rotate(20 398 228)"></ellipse>
+        <ellipse cx="296" cy="84" rx="11" ry="5" transform="rotate(-20 296 84)"></ellipse>
+        <ellipse cx="346" cy="82" rx="11" ry="5" transform="rotate(20 346 82)"></ellipse>
+      </g>
+      <g fill="{{ leafLight }}">
+        <circle cx="300" cy="128" r="24"></circle>
+        <circle cx="342" cy="122" r="22"></circle>
+        <circle cx="276" cy="166" r="18"></circle>
+        <circle cx="356" cy="172" r="20"></circle>
+        <circle cx="318" cy="160" r="16"></circle>
+      </g>
+      <g fill="#ffffff" fill-opacity="0.16">
+        <circle cx="292" cy="116" r="10"></circle>
+        <circle cx="334" cy="110" r="8"></circle>
+        <circle cx="268" cy="156" r="7"></circle>
+      </g>
+      <g opacity="{{ fruitOpacity }}">
+        <circle cx="282" cy="148" r="5.5" fill="#f59e0b"></circle><circle cx="280.5" cy="146.5" r="1.8" fill="#fde68a"></circle>
+        <circle cx="354" cy="136" r="5.5" fill="#f59e0b"></circle><circle cx="352.5" cy="134.5" r="1.8" fill="#fde68a"></circle>
+        <circle cx="304" cy="194" r="5.5" fill="#f59e0b"></circle><circle cx="302.5" cy="192.5" r="1.8" fill="#fde68a"></circle>
+        <circle cx="372" cy="196" r="5.5" fill="#f59e0b"></circle><circle cx="370.5" cy="194.5" r="1.8" fill="#fde68a"></circle>
+        <circle cx="258" cy="190" r="5.5" fill="#f59e0b"></circle><circle cx="256.5" cy="188.5" r="1.8" fill="#fde68a"></circle>
+        <circle cx="338" cy="172" r="5.5" fill="#f59e0b"></circle><circle cx="336.5" cy="170.5" r="1.8" fill="#fde68a"></circle>
+        <circle cx="318" cy="108" r="5.5" fill="#f59e0b"></circle><circle cx="316.5" cy="106.5" r="1.8" fill="#fde68a"></circle>
+        <circle cx="396" cy="158" r="5.5" fill="#f59e0b"></circle><circle cx="394.5" cy="156.5" r="1.8" fill="#fde68a"></circle>
+        <circle cx="236" cy="168" r="5.5" fill="#f59e0b"></circle><circle cx="234.5" cy="166.5" r="1.8" fill="#fde68a"></circle>
+      </g>
+    </g>
+  </g>
+
+  <g opacity="{{ fallenOpacity }}" fill="#a68b3c">
+    <ellipse cx="238" cy="369" rx="7" ry="2.6" transform="rotate(18 238 369)"></ellipse>
+    <ellipse cx="404" cy="370" rx="6.5" ry="2.4" transform="rotate(-14 404 370)"></ellipse>
+    <ellipse cx="420" cy="368" rx="5.5" ry="2.2" transform="rotate(26 420 368)"></ellipse>
+  </g>
+
+  <path d="M598 254 L606 224" stroke="#64748b" stroke-width="3" stroke-linecap="round"></path>
+  <circle cx="606.5" cy="222" r="3.5" fill="#64748b"></circle>
+  <rect x="470" y="252" width="142" height="116" rx="14" fill="#1b2433" stroke="#2f3d55" stroke-width="1.5"></rect>
+  <rect x="482" y="264" width="118" height="64" rx="8" fill="#0a0f17"></rect>
+  <g fill="#334155">
+    <circle cx="478" cy="260" r="2"></circle>
+    <circle cx="604" cy="260" r="2"></circle>
+    <circle cx="478" cy="360" r="2"></circle>
+    <circle cx="604" cy="360" r="2"></circle>
+  </g>
+  <text x="499" y="351" font-size="10" font-weight="600" fill="#94a3b8" letter-spacing="0.5">MQTT</text>
+  <rect x="548" y="339" width="40" height="17" rx="3.5" fill="none" stroke="#94a3b8" stroke-width="1.5"></rect>
+  <rect x="588.5" y="344" width="3.5" height="7" rx="1" fill="#94a3b8"></rect>
+
+  <path d="M262 0 V46 M378 0 V46" stroke="#4b5563" stroke-width="2"></path>
+  <rect x="236" y="44" width="168" height="20" rx="10" fill="#1f2937" stroke="#374151" stroke-width="1.5"></rect>
+
+  <rect x="0" y="0" width="640" height="440" fill="#0a1233" opacity="{{ tint }}"></rect>
+
+  <g opacity="{{ nightOpacity }}">
+    <circle cx="560" cy="82" r="44" fill="#c7d2fe" fill-opacity="0.12"></circle>
+    <circle cx="560" cy="82" r="22" fill="#eef2ff" mask="url(#ptMoonMask)"></circle>
+    <g fill="#ffffff">
+      <circle cx="36" cy="46" r="1.6"></circle>
+      <circle cx="84" cy="22" r="1.2"></circle>
+      <circle cx="128" cy="70" r="1.5"><animate attributeName="opacity" values="1;0.25;1" dur="3.2s" repeatCount="indefinite"></animate></circle>
+      <circle cx="176" cy="36" r="1.3"></circle>
+      <circle cx="214" cy="96" r="1.1"></circle>
+      <circle cx="430" cy="30" r="1.5"><animate attributeName="opacity" values="1;0.3;1" dur="2.6s" repeatCount="indefinite"></animate></circle>
+      <circle cx="470" cy="100" r="1.2"></circle>
+      <circle cx="500" cy="40" r="1.4"></circle>
+      <circle cx="612" cy="30" r="1.2"></circle>
+      <circle cx="616" cy="142" r="1.4"><animate attributeName="opacity" values="1;0.2;1" dur="4s" repeatCount="indefinite"></animate></circle>
+      <circle cx="160" cy="124" r="1.1"></circle>
+      <circle cx="40" cy="150" r="1.3"></circle>
+      <circle cx="456" cy="172" r="1.1"></circle>
+    </g>
+  </g>
+
+  <polygon points="254,64 386,64 478,306 162,306" fill="url(#ptCone)" opacity="{{ coneOpacity }}"></polygon>
+  <rect x="244" y="52" width="152" height="20" rx="10" fill="#ffe9a6" filter="url(#ptBlur)" opacity="{{ glowOpacity }}"></rect>
+  <rect x="250" y="57" width="140" height="7" rx="3.5" fill="{{ ledStrip }}"></rect>
+
+  <path d="M147 330 V270 Q147 258 159 258 H260 Q272 258 272 268 V272" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-dasharray="8 12" opacity="{{ flowOpacity }}">
+    <animate attributeName="stroke-dashoffset" values="40;0" dur="0.8s" repeatCount="indefinite"></animate>
+  </path>
+  <g fill="#60a5fa" opacity="{{ flowOpacity }}">
+    <circle cx="270" cy="278" r="2.6">
+      <animate attributeName="cy" values="277;291" dur="0.9s" begin="0s" repeatCount="indefinite"></animate>
+      <animate attributeName="opacity" values="1;0.1" dur="0.9s" begin="0s" repeatCount="indefinite"></animate>
+    </circle>
+    <circle cx="275" cy="278" r="2.2">
+      <animate attributeName="cy" values="277;291" dur="0.9s" begin="0.3s" repeatCount="indefinite"></animate>
+      <animate attributeName="opacity" values="1;0.1" dur="0.9s" begin="0.3s" repeatCount="indefinite"></animate>
+    </circle>
+    <circle cx="272" cy="278" r="2.4">
+      <animate attributeName="cy" values="277;291" dur="0.9s" begin="0.6s" repeatCount="indefinite"></animate>
+      <animate attributeName="opacity" values="1;0.1" dur="0.9s" begin="0.6s" repeatCount="indefinite"></animate>
+    </circle>
+  </g>
+
+  <circle cx="161" cy="337" r="3" fill="{{ pumpLed }}"></circle>
+  <rect x="488" y="270" width="106" height="52" rx="4" fill="{{ screenBg }}"></rect>
+  <g font-family="'JetBrains Mono', ui-monospace, monospace" font-size="10" font-weight="500" fill="{{ screenFg }}">
+    <text x="495" y="287">{{ tft1 }}</text>
+    <text x="495" y="301">{{ tft2 }}</text>
+    <text x="495" y="315">{{ tft3 }}</text>
+  </g>
+  <circle cx="490" cy="347.5" r="4.5" fill="{{ ledColor }}">
+    <animate attributeName="opacity" values="{{ ledBlink }}" dur="1.6s" repeatCount="indefinite"></animate>
+  </circle>
+  <rect x="551" y="342" width="{{ battW }}" height="11" rx="1.5" fill="{{ battColor }}"></rect>
+
+  <g font-size="11.5" font-weight="600" text-anchor="middle">
+    <rect x="8" y="392" width="112" height="26" rx="13" fill="#0b1220" fill-opacity="0.74"></rect>
+    <text x="64" y="409" fill="{{ tankInk }}">{{ tankLabel }}</text>
+    <rect x="126" y="392" width="90" height="26" rx="13" fill="#0b1220" fill-opacity="0.74"></rect>
+    <text x="171" y="409" fill="{{ pumpInk }}">{{ pumpLabel }}</text>
+    <rect x="276" y="392" width="88" height="26" rx="13" fill="#0b1220" fill-opacity="0.74"></rect>
+    <text x="320" y="409" fill="{{ soilInk }}">{{ soilLabel }}</text>
+    <rect x="474" y="392" width="132" height="26" rx="13" fill="#0b1220" fill-opacity="0.74"></rect>
+    <text x="540" y="409" fill="{{ ctrlInk }}">{{ ctrlLabel }}</text>
+    <rect x="414" y="41" width="116" height="26" rx="13" fill="#0b1220" fill-opacity="0.74"></rect>
+    <text x="472" y="58" fill="{{ lampInk }}">{{ lampLabel }}</text>
+  </g>
+</svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"night":{"editor":"boolean","default":false},"soil":{"editor":"range","default":62,"min":0,"max":100,"step":1,"unit":"%"},"pump":{"editor":"boolean","default":false},"light":{"editor":"boolean","default":false},"pwm":{"editor":"range","default":180,"min":0,"max":255,"step":1},"waterOk":{"editor":"boolean","default":true},"battery":{"editor":"range","default":86,"min":0,"max":100,"step":1,"unit":"%"},"battCut":{"editor":"boolean","default":false},"online":{"editor":"boolean","default":true},"mode":{"editor":"enum","default":"auto","options":["auto","manual"]},"deviceId":{"editor":"text","default":"SIM_Zone1"},"animate":{"editor":"boolean","default":true},"$preview":{"width":640,"height":440}}'>
+class Component extends DCLogic {
+  mix(a, b, k) {
+    const ca = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
+    const cb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+    return 'rgb(' + ca.map((v, i) => Math.round(v + (cb[i] - v) * k)).join(',') + ')';
+  }
+  renderVals() {
+    const p = this.props;
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const night = !!(p.night ?? false);
+    const soil = Math.round(clamp(Number(p.soil ?? 62), 0, 100));
+    const battCut = !!(p.battCut ?? false);
+    const battery = Math.round(clamp(Number(p.battery ?? 86), 0, 100));
+    const waterOk = p.waterOk ?? true;
+    const online = p.online ?? true;
+    const mode = p.mode ?? 'auto';
+    const deviceId = String(p.deviceId ?? 'SIM_Zone1');
+    const animate = p.animate ?? true;
+    const pwm = Math.round(clamp(Number(p.pwm ?? 180), 0, 255));
+    const light = !!(p.light ?? false) && !battCut;
+    const pumping = !!(p.pump ?? false) && !battCut;
+    const flowing = pumping && waterOk;
+    const health = clamp((soil - 15) / 30, 0, 1);
+    const waterH = waterOk ? 98 : 5;
+    const lowBatt = battery < 20;
+
+    const tft1 = (deviceId.slice(0, 9).toUpperCase() + '         ').slice(0, 10) + (mode === 'auto' ? 'AUTO' : 'MAN');
+    const tft2 = battCut ? '!! PIN CAN !!' : 'DAT ' + soil + '% BOM ' + (pumping ? 'ON' : 'OFF');
+    const tft3 = battCut ? 'DA NGAT TAI' : !online ? '-- offline --' : 'PIN ' + battery + '% ' + (light ? 'DEN ' + pwm : 'DEN OFF');
+
+    return {
+      ariaLabel: 'Cây quất trong chậu, đất ' + soil + '%, bơm ' + (pumping ? 'bật' : 'tắt') + ', đèn ' + (light ? 'bật' : 'tắt') + ', ' + (night ? 'ban đêm' : 'ban ngày'),
+      skyFill: night ? 'url(#ptSkyNight)' : 'url(#ptSkyDay)',
+      dayOpacity: night ? 0 : 1,
+      nightOpacity: night ? 1 : 0,
+      tint: night ? 0.32 : 0,
+      hillFar: night ? '#1c2a4c' : '#cfe7cf',
+      hillNear: night ? '#18233f' : '#b3d8b6',
+      cloudDrift: animate ? '0 0;16 0;0 0' : '0 0;0 0;0 0',
+      sway: animate ? '-1.2 320 288;1.2 320 288;-1.2 320 288' : '0 320 288;0 320 288;0 320 288',
+
+      waterH,
+      waterY: 362 - waterH,
+      pumpBand: pumping ? '#38bdf8' : '#475569',
+      pumpLed: pumping ? '#22d3ee' : '#64748b',
+      flowOpacity: flowing ? 1 : 0,
+
+      soilFill: this.mix('#b4824a', '#452409', soil / 100),
+      leafDark: this.mix('#6e6a2c', '#1f7a4d', health),
+      leafMid: this.mix('#958b38', '#2f9e5f', health),
+      leafLight: this.mix('#bfa94c', '#5cc985', health),
+      fruitOpacity: health.toFixed(2),
+      droop: 'translate(0 ' + ((1 - health) * 7).toFixed(1) + ')',
+      fallenOpacity: soil < 25 ? 1 : 0,
+
+      ledStrip: light ? '#fff4c2' : '#4b5563',
+      glowOpacity: light ? (0.35 + 0.5 * pwm / 255).toFixed(2) : 0,
+      coneOpacity: light ? (0.25 + 0.6 * pwm / 255).toFixed(2) : 0,
+
+      screenBg: battCut ? '#1c0707' : '#04140d',
+      screenFg: battCut ? '#fca5a5' : online ? '#6ee7b7' : '#94a3b8',
+      tft1,
+      tft2,
+      tft3,
+      ledColor: battCut ? '#ef4444' : online ? '#22c55e' : '#64748b',
+      ledBlink: online && !battCut && animate ? '1;0.3;1' : '1;1;1',
+      battW: Math.max(1, Math.round(34 * battery / 100)),
+      battColor: battCut ? '#ef4444' : lowBatt ? '#f59e0b' : '#22c55e',
+
+      tankLabel: waterOk ? 'Bồn · đủ nước' : 'Bồn · HẾT NƯỚC',
+      tankInk: waterOk ? '#e2e8f0' : '#fca5a5',
+      pumpLabel: pumping ? 'Bơm · BẬT' : 'Bơm · tắt',
+      pumpInk: pumping ? '#7dd3fc' : '#e2e8f0',
+      soilLabel: 'Đất ' + soil + '%',
+      soilInk: soil < 30 ? '#fcd34d' : '#e2e8f0',
+      ctrlLabel: 'ESP32 · Pin ' + battery + '%',
+      ctrlInk: battCut ? '#fca5a5' : lowBatt ? '#fcd34d' : '#e2e8f0',
+      lampLabel: light ? 'Đèn · PWM ' + pwm : 'Đèn · tắt',
+      lampInk: light ? '#fde68a' : '#e2e8f0',
+    };
+  }
+}
+</script>
+</body>
+</html>
